@@ -53,6 +53,9 @@
     <!-- 通用 -->
     <string name="yuan_format">%.2f 元</string>
 
+    <!-- 桌面小组件 -->
+    <string name="widget_description">快速查看今日和本月收支情况</string>
+
     <!-- 预算 -->
     <string name="budget_title">预算管理</string>
     <string name="budget_empty">暂无预算</string>

@@ -107,7 +107,18 @@ fun SettingsScreen(
         // 厂商保活适配
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("厂商保活设置", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("厂商保活设置", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    if (PhoneManufacturer.isAutoStartProbablyRestricted()) {
+                        Spacer(Modifier.weight(1f))
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = Color(0xFFFF9800),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "不同手机厂商对后台应用有不同的限制，请根据您的手机品牌进行设置",
@@ -120,6 +131,14 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (PhoneManufacturer.isAutoStartProbablyRestricted()) {
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = {
+                        PhoneManufacturer.openAutoStartSettings(context)
+                    }) {
+                        Text("一键跳转保活设置")
+                    }
+                }
             }
         }
 
@@ -233,6 +252,25 @@ fun SettingsScreen(
                     navController.navigate(NavRoutes.AI_CHAT)
                 }) {
                     Text("打开 AI 助手")
+                }
+            }
+        }
+
+        // 快捷模板
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("快捷模板", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "管理常用账单模板，一键快速记账",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = {
+                    navController.navigate(NavRoutes.TEMPLATE)
+                }) {
+                    Text("管理模板")
                 }
             }
         }

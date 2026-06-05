@@ -1,19 +1,27 @@
 package com.caiwuguan.di
 
 import android.content.Context
+import com.caiwuguan.data.db.dao.AiInsightDao
 import com.caiwuguan.data.db.dao.BillDao
+import com.caiwuguan.data.db.dao.BillTemplateDao
 import com.caiwuguan.data.db.dao.BudgetDao
 import com.caiwuguan.data.db.dao.ChatDao
+import com.caiwuguan.data.db.dao.CustomCategoryDao
 import com.caiwuguan.data.db.dao.LedgerDao
 import com.caiwuguan.data.db.dao.MerchantCategoryDao
 import com.caiwuguan.data.db.dao.MonthlyStatsDao
+import com.caiwuguan.data.db.dao.UserPreferenceDao
 import com.caiwuguan.data.db.database.AppDatabase
+import com.caiwuguan.data.repository.AiInsightRepositoryImpl
 import com.caiwuguan.data.repository.BillRepositoryImpl
+import com.caiwuguan.data.repository.BillTemplateRepositoryImpl
 import com.caiwuguan.data.repository.BudgetRepositoryImpl
 import com.caiwuguan.data.repository.LedgerRepositoryImpl
 import com.caiwuguan.data.repository.MerchantCategoryRepositoryImpl
 import com.caiwuguan.data.repository.MonthlyStatsRepositoryImpl
+import com.caiwuguan.domain.repository.AiInsightRepository
 import com.caiwuguan.domain.repository.BillRepository
+import com.caiwuguan.domain.repository.BillTemplateRepository
 import com.caiwuguan.domain.repository.BudgetRepository
 import com.caiwuguan.domain.repository.LedgerRepository
 import com.caiwuguan.domain.repository.MerchantCategoryRepository
@@ -57,6 +65,32 @@ object AppModule {
     @Provides
     @Singleton
     fun provideMonthlyStatsDao(db: AppDatabase): MonthlyStatsDao = db.monthlyStatsDao()
+
+    @Provides
+    @Singleton
+    fun provideAiInsightDao(db: AppDatabase): AiInsightDao = db.aiInsightDao()
+
+    @Provides
+    @Singleton
+    fun provideUserPreferenceDao(db: AppDatabase): UserPreferenceDao = db.userPreferenceDao()
+
+    @Provides
+    @Singleton
+    fun provideBillTemplateDao(db: AppDatabase): BillTemplateDao = db.billTemplateDao()
+
+    @Provides
+    @Singleton
+    fun provideCustomCategoryDao(db: AppDatabase): CustomCategoryDao = db.customCategoryDao()
+
+    @Provides
+    @Singleton
+    fun provideAiInsightRepository(dao: AiInsightDao): AiInsightRepository =
+        AiInsightRepositoryImpl(dao)
+
+    @Provides
+    @Singleton
+    fun provideBillTemplateRepository(dao: BillTemplateDao): BillTemplateRepository =
+        BillTemplateRepositoryImpl(dao)
 
     @Provides
     @Singleton

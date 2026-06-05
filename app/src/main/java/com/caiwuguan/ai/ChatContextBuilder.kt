@@ -18,7 +18,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class ChatContextBuilder @Inject constructor(
-    private val billRepository: BillRepository
+    private val billRepository: BillRepository,
+    private val aiMemoryManager: AiMemoryManager
 ) {
 
     companion object {
@@ -52,6 +53,12 @@ class ChatContextBuilder @Inject constructor(
         val sb = StringBuilder()
 
         try {
+            // 添加记忆上下文
+            val memoryContext = aiMemoryManager.buildMemoryContext()
+            if (memoryContext.isNotEmpty()) {
+                sb.append(memoryContext)
+                sb.appendLine()
+            }
             // 获取本月时间范围
             val calendar = Calendar.getInstance()
             calendar.set(Calendar.DAY_OF_MONTH, 1)

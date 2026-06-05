@@ -295,9 +295,15 @@ private fun CategoryGridItem(
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 4.dp)
     ) {
-        Text(
-            text = category.icon,
-            fontSize = 24.sp
+        Icon(
+            imageVector = Category.getMaterialIcon(category),
+            contentDescription = category.displayName,
+            tint = if (isSelected) {
+                CategoryColors.getForeground(category)
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.size(24.dp)
         )
         Spacer(Modifier.height(4.dp))
         Text(

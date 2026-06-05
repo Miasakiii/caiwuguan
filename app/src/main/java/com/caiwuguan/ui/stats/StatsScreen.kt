@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -50,6 +52,7 @@ import com.caiwuguan.ui.common.AmountText
 import com.caiwuguan.domain.model.BillType
 import com.caiwuguan.domain.model.Category
 import com.caiwuguan.ui.common.CategoryColors
+import com.caiwuguan.ui.navigation.NavRoutes
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -104,8 +107,24 @@ fun StatsScreen(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
-                IconButton(onClick = { viewModel.nextMonth() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.next_month))
+                Row {
+                    IconButton(onClick = { navController.navigate(NavRoutes.INSIGHTS) }) {
+                        Icon(
+                            Icons.Default.AutoAwesome,
+                            contentDescription = "AI 分析",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(onClick = { navController.navigate(NavRoutes.ANNUAL_REPORT) }) {
+                        Icon(
+                            Icons.Default.Assessment,
+                            contentDescription = "年度报告",
+                            tint = MaterialTheme.colorScheme.tertiary
+                        )
+                    }
+                    IconButton(onClick = { viewModel.nextMonth() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.next_month))
+                    }
                 }
             }
         }
@@ -212,7 +231,12 @@ fun StatsScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stat.category.icon, fontSize = MaterialTheme.typography.titleLarge.fontSize)
+                        Icon(
+                            imageVector = Category.getMaterialIcon(stat.category),
+                            contentDescription = stat.category.displayName,
+                            tint = CategoryColors.getForeground(stat.category),
+                            modifier = Modifier.size(24.dp)
+                        )
                         Spacer(Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(stat.category.displayName, style = MaterialTheme.typography.bodyMedium)
@@ -256,6 +280,25 @@ fun StatsScreen(
                             drawDailyTrend(dailyTrend)
                         }
                     }
+                }
+            }
+        }
+
+        // 消费热力图
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("消费热力图", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(8.dp))
+                    val dailyExpenses = dailyTrend.map { (day, amount) ->
+                        com.caiwuguan.data.db.dao.DailyAmount(day, amount)
+                    }
+                    HeatmapCalendar(
+                        year = year,
+                        month = month,
+                        dailyExpenses = dailyExpenses,
+                        onDayClick = { /* 可以点击查看当日详情 */ }
+                    )
                 }
             }
         }

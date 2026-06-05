@@ -33,6 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -109,7 +110,13 @@ fun BillEditScreen(
                         selected = category == cat,
                         onClick = { viewModel.updateCategory(cat) },
                         label = { Text(cat.displayName) },
-                        leadingIcon = { Text(cat.icon) }
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Category.getMaterialIcon(cat),
+                                contentDescription = cat.displayName,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     )
                 }
             }

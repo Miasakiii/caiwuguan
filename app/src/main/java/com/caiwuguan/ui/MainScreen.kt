@@ -1,5 +1,6 @@
 package com.caiwuguan.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -13,6 +14,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -25,6 +27,7 @@ import androidx.navigation.compose.rememberNavController
 import com.caiwuguan.R
 import com.caiwuguan.ui.navigation.AppNavigation
 import com.caiwuguan.ui.navigation.NavRoutes
+import com.caiwuguan.ui.onboarding.OnboardingScreen
 
 data class BottomNavItem(
     val label: String,
@@ -34,6 +37,19 @@ data class BottomNavItem(
 
 @Composable
 fun MainScreen(viewModel: MainViewModel = hiltViewModel()) {
+    val isFirstLaunch by viewModel.isFirstLaunch.collectAsState()
+
+    if (isFirstLaunch) {
+        OnboardingScreen(
+            onCompleted = { /* 状态会自动更新，isFirstLaunch 变为 false */ }
+        )
+    } else {
+        MainContent()
+    }
+}
+
+@Composable
+private fun MainContent() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination

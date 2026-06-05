@@ -77,4 +77,84 @@ interface BillDao {
         amount: Long, merchant: String,
         timeStart: Long, timeEnd: Long
     ): BillEntity?
+
+    @Query("SELECT * FROM bills WHERE id = :id")
+    suspend fun getBillById(id: Long): BillEntity?
+
+    @Query("SELECT * FROM bills ORDER BY timestamp DESC")
+    fun getAllBills(): Flow<List<BillEntity>>
+
+    // ========== 年度统计查询 ==========
+
+    @Query("SELECT SUM(amount) FROM bills WHERE type = 'EXPENSE' AND timestamp BETWEEN :start AND :end")
+    fun getYearlyExpense(start: Long, end: Long): Flow<Long?>
+
+    @Query("SELECT SUM(amount) FROM bills WHERE type = 'INCOME' AND timestamp BETWEEN :start AND :end")
+    fun getYearlyIncome(start: Long, end: Long): Flow<Long?>
+
+    @Query("SELECT COUNT(*) FROM bills WHERE timestamp BETWEEN :start AND :end")
+    fun getBillCount(start: Long, end: Long): Flow<Int>
+
+    @Query("SELECT * FROM bills WHERE type = 'EXPENSE' AND timestamp BETWEEN :start AND :end ORDER BY amount DESC LIMIT 1")
+    fun getMaxSingleExpense(start: Long, end: Long): Flow<BillEntity?>
+
+    @Query(
+        "SELECT category, SUM(amount) as total FROM bills " +
+        "WHERE type = 'EXPENSE' AND timestamp BETWEEN :start AND :end " +
+        "GROUP BY category ORDER BY total DESC"
+    )
+    fun getYearlyCategoryStats(start: Long, end: Long): Flow<List<CategoryAmount>>
+
+    @Query(
+        "SELECT merchant, SUM(amount) as totalAmount, COUNT(*) as count FROM bills " +
+        "WHERE type = 'EXPENSE' AND timestamp BETWEEN :start AND :end " +
+        "GROUP BY merchant ORDER BY totalAmount DESC LIMIT :limit"
+    )
+    fun getTopMerchants(start: Long, end: Long, limit: Int): Flow<List<MerchantAmount>>
+
+    // ========== 月度趋势查询 ==========
+
+    @Query("SELECT SUM(amount) FROM bills WHERE type = 'EXPENSE' AND timestamp BETWEEN :start AND :end")
+    fun getExpenseForRange(start: Long, end: Long): Flow<Long?>
+
+    @Query("SELECT SUM(amount) FROM bills WHERE type = 'EXPENSE' AND timestamp BETWEEN :start AND :end")
+    suspend fun getExpenseForRangeSuspend(start: Long, end: Long): Long?
+
+    @Query(
+        "SELECT CAST(strftime('%m', timestamp / 1000, 'unixepoch', 'localtime') AS INTEGER) as day, " +
+        "SUM(amount) as totalAmount FROM bills " +
+        "WHERE type = 'EXPENSE' AND timestamp BETWEEN :yearStart AND :yearEnd " +
+        "GROUP BY day ORDER BY day"
+    )
+    suspend fun getMonthlyTrendForYear(yearStart: Long, yearEnd: Long): List<DailyAmount>
+
+    // ========== 日消费查询（热力图）==========
+
+    @Query(
+        "SELECT CAST(strftime('%d', timestamp / 1000, 'unixepoch', 'localtime') AS INTEGER) as day, " +
+        "SUM(amount) as totalAmount FROM bills " +
+        "WHERE type = 'EXPENSE' AND timestamp BETWEEN :monthStart AND :monthEnd " +
+        "GROUP BY day ORDER BY day"
+    )
+    fun getDailyExpenseForMonth(monthStart: Long, monthEnd: Long): Flow<List<DailyAmount>>
+
+    // ========== Top 商户查询（过滤空商户）==========
+
+    @Query(
+        "SELECT merchant, SUM(amount) as totalAmount, COUNT(*) as count FROM bills " +
+        "WHERE type = 'EXPENSE' AND merchant != '' AND timestamp BETWEEN :start AND :end " +
+        "GROUP BY merchant ORDER BY totalAmount DESC LIMIT :limit"
+    )
+    suspend fun getTopMerchantsFiltered(start: Long, end: Long, limit: Int): List<MerchantAmount>
 }
+
+data class MerchantAmount(
+    val merchant: String,
+    val totalAmount: Long,
+    val count: Int
+)
+
+data class DailyAmount(
+    val day: Int,
+    val totalAmount: Long
+)

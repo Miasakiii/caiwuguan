@@ -2,6 +2,7 @@ package com.caiwuguan.ui.ai
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.caiwuguan.ai.AiMemoryManager
 import com.caiwuguan.ai.ChatContextBuilder
 import com.caiwuguan.ai.deepseek.ChatMessage
 import com.caiwuguan.ai.deepseek.DeepSeekClient
@@ -20,7 +21,8 @@ import javax.inject.Inject
 class AiChatViewModel @Inject constructor(
     private val deepSeekClient: DeepSeekClient,
     private val chatContextBuilder: ChatContextBuilder,
-    private val chatDao: ChatDao
+    private val chatDao: ChatDao,
+    private val aiMemoryManager: AiMemoryManager
 ) : ViewModel() {
 
     // 当前对话 ID（null 表示新对话）
@@ -94,6 +96,9 @@ class AiChatViewModel @Inject constructor(
                 // 更新 UI
                 val userMsg = UiMessage(id = userMsgId, role = "user", content = text)
                 _messages.value = _messages.value + userMsg
+
+                // 学习用户偏好
+                aiMemoryManager.learnFromMessage(text)
 
                 // 添加 AI 消息占位（流式状态）
                 val aiPlaceholder = UiMessage(

@@ -1,8 +1,14 @@
 package com.caiwuguan.util
 
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.util.Log
 
 object PhoneManufacturer {
+
+    private const val TAG = "PhoneManufacturer"
 
     enum class Manufacturer {
         HUAWEI,
@@ -19,11 +25,155 @@ object PhoneManufacturer {
         return when (Build.MANUFACTURER.lowercase()) {
             "huawei", "honor" -> Manufacturer.HUAWEI
             "xiaomi", "redmi", "poco" -> Manufacturer.XIAOMI
-            "oppo", "realme", "oneplus" -> Manufacturer.OPPO
+            "oppo", "realme" -> Manufacturer.OPPO
+            "oneplus" -> Manufacturer.ONEPLUS
             "vivo", "iqoo" -> Manufacturer.VIVO
             "samsung" -> Manufacturer.SAMSUNG
             "meizu" -> Manufacturer.MEIZU
             else -> Manufacturer.OTHER
+        }
+    }
+
+    /**
+     * 国产厂商是否可能限制后台运行
+     */
+    fun isAutoStartProbablyRestricted(): Boolean {
+        return when (detect()) {
+            Manufacturer.HUAWEI, Manufacturer.XIAOMI, Manufacturer.OPPO,
+            Manufacturer.VIVO, Manufacturer.ONEPLUS, Manufacturer.MEIZU -> true
+            Manufacturer.SAMSUNG, Manufacturer.OTHER -> false
+        }
+    }
+
+    /**
+     * 获取厂商自启动设置页 Intent，失败返回 null
+     */
+    fun getAutoStartIntent(context: Context): Intent? {
+        return when (detect()) {
+            Manufacturer.HUAWEI -> tryLaunch(
+                ComponentName(
+                    "com.huawei.systemmanager",
+                    "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"
+                )
+            )
+            Manufacturer.XIAOMI -> tryLaunch(
+                ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                )
+            )
+            Manufacturer.OPPO -> tryLaunch(
+                ComponentName(
+                    "com.coloros.safecenter",
+                    "com.coloros.safecenter.startupapp.StartupAppListActivity"
+                )
+            )
+            Manufacturer.VIVO -> tryLaunch(
+                ComponentName(
+                    "com.vivo.permissionmanager",
+                    "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"
+                )
+            )
+            Manufacturer.SAMSUNG -> tryLaunch(
+                ComponentName(
+                    "com.samsung.android.lool",
+                    "com.samsung.android.lool.BlackListActivity"
+                )
+            )
+            Manufacturer.MEIZU -> tryLaunch(
+                ComponentName(
+                    "com.meizu.safe",
+                    "com.meizu.safe.permission.SmartBGActivity"
+                )
+            )
+            Manufacturer.ONEPLUS -> tryLaunch(
+                ComponentName(
+                    "com.oneplus.security",
+                    "com.oneify.permissionmanager.StartupAppListActivity"
+                )
+            )
+            Manufacturer.OTHER -> null
+        }
+    }
+
+    /**
+     * 获取厂商电池优化设置页 Intent
+     */
+    fun getBatterySettingsIntent(context: Context): Intent? {
+        return when (detect()) {
+            Manufacturer.HUAWEI -> tryLaunch(
+                ComponentName(
+                    "com.huawei.systemmanager",
+                    "com.huawei.systemmanager.power.ui.HwPowerManagerActivity"
+                )
+            )
+            Manufacturer.XIAOMI -> tryLaunch(
+                ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.powercenter.PowerMainActivity"
+                )
+            )
+            Manufacturer.OPPO -> tryLaunch(
+                ComponentName(
+                    "com.coloros.oppoguardelf",
+                    "com.coloros.powermanager.fuelgaue.PowerUsageActivity"
+                )
+            )
+            Manufacturer.VIVO -> tryLaunch(
+                ComponentName(
+                    "com.vivo.abe",
+                    "com.vivo.abe.settings.PowerWhitelistActivity"
+                )
+            )
+            Manufacturer.SAMSUNG -> null // 三星使用系统标准设置
+            Manufacturer.ONEPLUS -> tryLaunch(
+                ComponentName(
+                    "com.oneplus.security",
+                    "com.oneify.powermanager.fuelgaue.PowerUsageActivity"
+                )
+            )
+            Manufacturer.MEIZU -> tryLaunch(
+                ComponentName(
+                    "com.meizu.safe",
+                    "com.meizu.safe.permission.SmartBGActivity"
+                )
+            )
+            Manufacturer.OTHER -> null
+        }
+    }
+
+    private fun tryLaunch(component: ComponentName): Intent {
+        return Intent().apply {
+            this.component = component
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+
+    /**
+     * 尝试打开厂商设置页，返回是否成功
+     */
+    fun openAutoStartSettings(context: Context): Boolean {
+        val intent = getAutoStartIntent(context) ?: return false
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to open auto-start settings for ${detect()}", e)
+            false
+        }
+    }
+
+    /**
+     * 尝试打开电池优化设置页，返回是否成功
+     */
+    fun openBatterySettings(context: Context): Boolean {
+        val intent = getBatterySettingsIntent(context) ?: return false
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to open battery settings for ${detect()}", e)
+            false
         }
     }
 

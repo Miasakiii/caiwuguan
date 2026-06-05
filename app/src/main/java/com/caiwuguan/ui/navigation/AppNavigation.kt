@@ -16,11 +16,15 @@ import com.caiwuguan.ui.budget.BudgetScreen
 import com.caiwuguan.ui.export.ExportScreen
 import com.caiwuguan.ui.home.HomeScreen
 import com.caiwuguan.ui.dataimport.ImportScreen
+import com.caiwuguan.ui.insights.InsightsScreen
 import com.caiwuguan.ui.ledger.LedgerScreen
+import com.caiwuguan.ui.report.AnnualReportScreen
 import com.caiwuguan.ui.search.SearchScreen
 import com.caiwuguan.ui.settings.ApiKeyScreen
 import com.caiwuguan.ui.settings.SettingsScreen
 import com.caiwuguan.ui.stats.StatsScreen
+import com.caiwuguan.ui.template.TemplateEditScreen
+import com.caiwuguan.ui.template.TemplateScreen
 
 @Composable
 fun AppNavigation(navController: NavHostController, bottomPadding: Dp = 0.dp) {
@@ -67,6 +71,27 @@ fun AppNavigation(navController: NavHostController, bottomPadding: Dp = 0.dp) {
         }
         composable(NavRoutes.AI_CHAT) {
             AiChatScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable(NavRoutes.INSIGHTS) {
+            InsightsScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable(NavRoutes.TEMPLATE) {
+            TemplateScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToAdd = { navController.navigate(NavRoutes.TEMPLATE_EDIT) }
+            )
+        }
+        composable(NavRoutes.TEMPLATE_EDIT) {
+            TemplateEditScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable(NavRoutes.ANNUAL_REPORT) {
+            AnnualReportScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

@@ -16,9 +16,14 @@ local.properties
 .DS_Store
 Thumbs.db
 
-# Planning docs
+# Hermes
+.hermes/
+
+# Planning docs (not needed for users)
 ARCHITECTURE.md
 README.md
 ROADMAP.md
 PRD.md
 PROJECT_ANALYSIS.md
+FUTURE_PLAN.md
+AGENT_GUIDE.md

@@ -4,10 +4,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- 白色圆形底座 -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M36,36h36v36h-36z" />
+        android:pathData="M54,54m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0" />
+    <!-- ¥ 人民币符号 - 粗体 -->
     <path
-        android:fillColor="#A0F0AD"
-        android:pathData="M44,44h20v20h-20z" />
+        android:fillColor="#1B7A3D"
+        android:pathData="M44,36L54,52L64,36h3L55,56h5v4h-6v4h6v5h-6v7h-4v-7h-6v-4h6v-4h-5L41,36z"
+        android:strokeWidth="0" />
 </vector>

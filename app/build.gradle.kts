@@ -84,6 +84,10 @@ dependencies {
 
     implementation("androidx.work:work-runtime-ktx:2.9.0")
 
+    // Glance AppWidget
+    implementation("androidx.glance:glance-appwidget:1.1.1")
+    implementation("androidx.glance:glance-material3:1.1.1")
+
     implementation("com.google.code.gson:gson:2.11.0")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
@@ -106,4 +110,14 @@ dependencies {
 
     // Room Testing
     testImplementation("androidx.room:room-testing:2.7.1")
+
+    // Android Instrumented Testing
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation("androidx.room:room-testing:2.7.1")
+    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    androidTestImplementation("io.mockk:mockk-android:1.13.11")
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }
