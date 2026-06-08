@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,35 +23,29 @@ import java.util.Locale
 fun BillCard(bill: Bill, onClick: () -> Unit) {
     val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
 
-    Card(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CategoryIcon(category = bill.category, size = 40.dp)
+        CategoryIcon(category = bill.category, size = 36.dp)
 
-            Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(12.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = bill.merchant.ifEmpty { bill.category.displayName },
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Text(
-                    text = timeFormat.format(Date(bill.timestamp)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            AmountText(amount = bill.amount, type = bill.type)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = bill.merchant.ifEmpty { bill.category.displayName },
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = timeFormat.format(Date(bill.timestamp)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
+
+        AmountText(amount = bill.amount, type = bill.type)
     }
 }

@@ -1,8 +1,7 @@
 package com.caiwuguan.ui.common
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,24 +10,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import com.caiwuguan.domain.model.BillType
+import com.caiwuguan.ui.theme.ExpenseRed
+import com.caiwuguan.ui.theme.IncomeGreen
 
 @Composable
 fun AmountText(amount: Long, type: BillType) {
     val isExpense = type == BillType.EXPENSE
     val sign = if (isExpense) "-" else "+"
     val targetAmount = amount / 100f
-    val color = if (isExpense) Color(0xFFE53935) else Color(0xFF43A047)
+    val color = if (isExpense) ExpenseRed else IncomeGreen
 
     var animatedAmount by remember { mutableFloatStateOf(0f) }
     val animatedValue by animateFloatAsState(
         targetValue = animatedAmount,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = tween(durationMillis = 400),
         label = "amount_animation"
     )
 
