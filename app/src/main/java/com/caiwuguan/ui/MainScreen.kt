@@ -56,6 +56,7 @@ import com.caiwuguan.R
 import com.caiwuguan.ui.navigation.AppNavigation
 import com.caiwuguan.ui.navigation.NavRoutes
 import com.caiwuguan.ui.onboarding.OnboardingScreen
+import com.caiwuguan.ui.theme.AccentYellow
 
 data class BottomNavItem(
     val label: String,
@@ -131,7 +132,7 @@ private fun MainContent() {
         },
         floatingActionButton = {
             if (showBottomBar) {
-                // iOS 风格 FAB — 白底蓝色加号 + 轻阴影
+                // Trace 风格 FAB — 黄色背景 + 深色加号
                 Box(
                     modifier = Modifier
                         .offset(y = (-28).dp)
@@ -143,7 +144,7 @@ private fun MainContent() {
                             spotColor = Color.Black.copy(alpha = 0.15f)
                         )
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface)
+                        .background(AccentYellow)
                         .clickable {
                             navController.navigate(NavRoutes.ADD_BILL)
                         },
@@ -152,7 +153,7 @@ private fun MainContent() {
                     Icon(
                         Icons.Default.Add,
                         contentDescription = stringResource(R.string.fab_add_bill),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -174,7 +175,7 @@ private fun IosTabItem(
     label: String
 ) {
     val animatedColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (selected) AccentYellow else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = spring(),
         label = "tab_color"
     )
@@ -199,7 +200,7 @@ private fun IosTabItem(
             contentDescription = label,
             tint = animatedColor,
             modifier = Modifier
-                .size(24.dp)
+                .size(22.dp)
                 .scale(animatedScale)
         )
         Text(

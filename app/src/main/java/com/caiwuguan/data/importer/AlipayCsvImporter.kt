@@ -9,8 +9,9 @@ import com.caiwuguan.domain.repository.BillRepository
 import java.io.BufferedReader
 import java.io.InputStream
 import java.io.InputStreamReader
-import java.text.SimpleDateFormat
-import java.util.Locale
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -27,7 +28,7 @@ class AlipayCsvImporter @Inject constructor(
     companion object {
         // 支付宝 CSV 格式示例：
         // 交易时间,交易分类,交易对方,商品说明,收/支,金额,收/付款方式,交易状态,交易单号,商家订单号,备注
-        private val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA)
+        private val DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
     }
 
     override suspend fun import(inputStream: java.io.InputStream): ImportResult {
@@ -103,7 +104,10 @@ class AlipayCsvImporter @Inject constructor(
 
         // 解析日期
         val timestamp = try {
-            DATE_FORMAT.parse(dateStr)?.time ?: System.currentTimeMillis()
+            LocalDateTime.parse(dateStr, DATE_FORMAT)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
         } catch (e: Exception) {
             System.currentTimeMillis()
         }
@@ -142,8 +146,7 @@ class AlipayCsvImporter @Inject constructor(
             .replace(",", "")
 
         return try {
-            val amount = cleanAmount.toDouble()
-            (amount * 100).toLong()
+            cleanAmount.toBigDecimal().movePointRight(2).toLong()
         } catch (e: Exception) {
             null
         }

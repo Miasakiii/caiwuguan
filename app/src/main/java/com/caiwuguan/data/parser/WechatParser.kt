@@ -32,6 +32,13 @@ class WechatParser @Inject constructor() : NotificationParser {
                 category = Category.RED_PACKET, source = PaymentSource.WECHAT
             )
 
+            text.contains("收到") && text.contains("转账") -> {
+                ParseResult.Success(
+                    amount, BillType.INCOME, category = Category.TRANSFER,
+                    source = PaymentSource.WECHAT
+                )
+            }
+
             text.contains("转账") -> {
                 val merchant = AmountExtractor.extractAfterGive(text)
                 ParseResult.Success(

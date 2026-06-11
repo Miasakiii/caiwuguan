@@ -58,7 +58,8 @@ class FinanceWidget : GlanceAppWidget() {
             set(Calendar.MILLISECOND, 0)
         }
         val dayStart = calendar.timeInMillis
-        val dayEnd = dayStart + 24 * 60 * 60 * 1000L
+        calendar.add(Calendar.DAY_OF_MONTH, 1)
+        val dayEnd = calendar.timeInMillis
 
         calendar.set(Calendar.DAY_OF_MONTH, 1)
         val monthStart = calendar.timeInMillis

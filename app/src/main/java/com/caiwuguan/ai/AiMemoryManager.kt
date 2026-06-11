@@ -98,7 +98,14 @@ class AiMemoryManager @Inject constructor(
 
             // 月均支出
             val totalExpense = expenses.sumOf { it.amount }
-            val monthCount = 3
+            val earliestTimestamp = expenses.minOf { it.timestamp }
+            val latestTimestamp = expenses.maxOf { it.timestamp }
+            val startCal = Calendar.getInstance().apply { timeInMillis = earliestTimestamp }
+            val endCal = Calendar.getInstance().apply { timeInMillis = latestTimestamp }
+            val monthCount = maxOf(1,
+                (endCal.get(Calendar.YEAR) - startCal.get(Calendar.YEAR)) * 12 +
+                (endCal.get(Calendar.MONTH) - startCal.get(Calendar.MONTH)) + 1
+            )
             val avgMonthly = totalExpense / monthCount
             sb.appendLine("月均支出：${formatAmount(avgMonthly)} 元")
 

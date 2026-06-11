@@ -40,11 +40,7 @@ class FinanceOfficerApp : Application() {
     private fun startKeepAliveService() {
         try {
             val intent = Intent(this, KeepAliveService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(intent)
-            } else {
-                startService(intent)
-            }
+            startForegroundService(intent)
             Log.d(TAG, "KeepAliveService start requested")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start KeepAliveService", e)

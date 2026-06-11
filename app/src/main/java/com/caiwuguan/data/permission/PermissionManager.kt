@@ -45,9 +45,11 @@ class PermissionManager @Inject constructor(
     /**
      * 检查是否可以请求通知监听权限
      * 从 Android 14+ 开始，需要用户手动开启，无法通过代码请求
+     * @return true 表示可以引导用户开启（所有版本），但都不能通过代码直接请求
      */
     fun canRequestNotificationListener(): Boolean {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        // 所有版本都需要引导用户手动开启，无法通过代码请求
+        return false
     }
 
     /**

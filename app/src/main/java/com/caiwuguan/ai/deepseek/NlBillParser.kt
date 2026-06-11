@@ -83,6 +83,6 @@ class NlBillParser @Inject constructor(
     }
 
     fun toAmount(yuan: Double): Long {
-        return (yuan * 100).toLong()
+        return java.math.BigDecimal(yuan).movePointRight(2).toLong()
     }
 }

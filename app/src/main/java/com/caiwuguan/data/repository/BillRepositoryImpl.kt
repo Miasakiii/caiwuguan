@@ -7,7 +7,9 @@ import com.caiwuguan.domain.model.BillType
 import com.caiwuguan.domain.model.Category
 import com.caiwuguan.domain.model.PaymentSource
 import com.caiwuguan.domain.repository.BillRepository
+import com.caiwuguan.domain.repository.MonthlyBreakdownResult
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -45,6 +47,25 @@ class BillRepositoryImpl @Inject constructor(
 
     override fun search(keyword: String): Flow<List<Bill>> =
         billDao.search(keyword).map { list -> list.map { it.toDomain() } }
+
+    override suspend fun getMonthlyExpenseForYear(yearStart: Long, yearEnd: Long): Map<Int, Long> =
+        billDao.getMonthlyExpenseByMonth(yearStart, yearEnd).associate { it.month to it.total }
+
+    override suspend fun getMonthlyIncomeForYear(yearStart: Long, yearEnd: Long): Map<Int, Long> =
+        billDao.getMonthlyIncomeByMonth(yearStart, yearEnd).associate { it.month to it.total }
+
+    override suspend fun getCategoryBreakdownOnce(start: Long, end: Long): Map<Category, Long> =
+        billDao.getCategoryBreakdownSuspend(start, end).associate { (categoryStr, total) ->
+            val category = Category.entries.find { it.name == categoryStr } ?: Category.OTHER
+            category to total
+        }
+
+    override suspend fun getMonthlyBreakdownByType(yearStart: Long, yearEnd: Long): MonthlyBreakdownResult {
+        val raw = billDao.getMonthlyBreakdownByType(yearStart, yearEnd)
+        val expenseByMonth = raw.filter { it.type == "EXPENSE" }.associate { it.month to it.total }
+        val incomeByMonth = raw.filter { it.type == "INCOME" }.associate { it.month to it.total }
+        return MonthlyBreakdownResult(expenseByMonth, incomeByMonth)
+    }
 
     override suspend fun insertBill(bill: Bill): Long =
         billDao.insert(bill.toEntity())

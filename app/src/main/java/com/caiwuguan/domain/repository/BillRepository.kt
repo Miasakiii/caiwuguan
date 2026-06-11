@@ -4,6 +4,11 @@ import com.caiwuguan.domain.model.Bill
 import com.caiwuguan.domain.model.Category
 import kotlinx.coroutines.flow.Flow
 
+data class MonthlyBreakdownResult(
+    val expenseByMonth: Map<Int, Long>,
+    val incomeByMonth: Map<Int, Long>
+)
+
 interface BillRepository {
 
     fun getAllBills(): Flow<List<Bill>>
@@ -21,6 +26,14 @@ interface BillRepository {
     fun getCategoryBreakdown(start: Long, end: Long): Flow<Map<Category, Long>>
 
     fun search(keyword: String): Flow<List<Bill>>
+
+    suspend fun getMonthlyExpenseForYear(yearStart: Long, yearEnd: Long): Map<Int, Long>
+
+    suspend fun getMonthlyIncomeForYear(yearStart: Long, yearEnd: Long): Map<Int, Long>
+
+    suspend fun getCategoryBreakdownOnce(start: Long, end: Long): Map<Category, Long>
+
+    suspend fun getMonthlyBreakdownByType(yearStart: Long, yearEnd: Long): MonthlyBreakdownResult
 
     suspend fun insertBill(bill: Bill): Long
 

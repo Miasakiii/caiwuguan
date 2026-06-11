@@ -6,6 +6,7 @@ import com.caiwuguan.ai.AiInsightGenerator
 import com.caiwuguan.domain.model.AiInsight
 import com.caiwuguan.domain.repository.AiInsightRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +31,8 @@ class InsightsViewModel @Inject constructor(
 
     private val _isGenerating = MutableStateFlow(false)
     val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
+
+    private var loadJob: Job? = null
 
     init {
         loadInsights()
@@ -94,7 +97,8 @@ class InsightsViewModel @Inject constructor(
     }
 
     private fun loadInsights() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             aiInsightRepository.getByYearMonth(_currentYear.value, _currentMonth.value)
                 .collect { _insights.value = it }
         }

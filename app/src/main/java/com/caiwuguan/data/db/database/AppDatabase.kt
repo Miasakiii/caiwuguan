@@ -32,6 +32,7 @@ import com.caiwuguan.data.db.migration.MIGRATION_4_5
 import com.caiwuguan.data.db.migration.MIGRATION_5_6
 import com.caiwuguan.data.db.migration.MIGRATION_6_7
 import com.caiwuguan.data.db.migration.MIGRATION_7_8
+import com.caiwuguan.data.db.migration.MIGRATION_8_9
 
 @Database(
     entities = [
@@ -47,8 +48,8 @@ import com.caiwuguan.data.db.migration.MIGRATION_7_8
         BillTemplateEntity::class,
         CustomCategoryEntity::class
     ],
-    version = 8,
-    exportSchema = false
+    version = 9,
+    exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -77,7 +78,8 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                     .addMigrations(
                         MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                        MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8
+                        MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+                        MIGRATION_8_9
                     )
                     .fallbackToDestructiveMigration(false)
                     .build()

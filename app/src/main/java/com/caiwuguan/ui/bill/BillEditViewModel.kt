@@ -10,6 +10,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -41,15 +42,14 @@ class BillEditViewModel @Inject constructor(
 
     fun loadBill(id: Long) {
         viewModelScope.launch {
-            repository.getBillById(id).collect { b ->
-                if (b != null && _bill.value == null) {
-                    _bill.value = b
-                    _amount.value = String.format("%.2f", b.amount / 100.0)
-                    _type.value = b.type
-                    _category.value = b.category
-                    _merchant.value = b.merchant
-                    _note.value = b.description
-                }
+            val b = repository.getBillById(id).first()
+            if (b != null) {
+                _bill.value = b
+                _amount.value = String.format("%.2f", b.amount / 100.0)
+                _type.value = b.type
+                _category.value = b.category
+                _merchant.value = b.merchant
+                _note.value = b.description
             }
         }
     }
@@ -62,7 +62,7 @@ class BillEditViewModel @Inject constructor(
 
     fun saveBill() {
         val current = _bill.value ?: return
-        val amountValue = (_amount.value.toDoubleOrNull() ?: return) * 100
+        val amountValue = _amount.value.toBigDecimalOrNull()?.movePointRight(2)?.toLong() ?: return
         if (amountValue <= 0) return
 
         viewModelScope.launch {

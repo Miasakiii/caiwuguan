@@ -1,7 +1,9 @@
 package com.caiwuguan.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,11 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -29,6 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -41,8 +46,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.caiwuguan.R
 import com.caiwuguan.ui.navigation.NavRoutes
-import com.caiwuguan.ui.theme.ExpenseRed
+import com.caiwuguan.ui.theme.AccentYellow
 import com.caiwuguan.ui.theme.IncomeGreen
+import com.caiwuguan.ui.theme.PrimaryCardBackground
+import com.caiwuguan.ui.theme.PrimaryCardOnBackground
 import com.caiwuguan.util.PhoneManufacturer
 
 @Composable
@@ -53,6 +60,9 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val isNotificationListenerEnabled by viewModel.isNotificationListenerEnabled.collectAsState()
+    val totalBillCount by viewModel.totalBillCount.collectAsState()
+    val currentMonthExpense by viewModel.currentMonthExpense.collectAsState()
+    val consecutiveDays by viewModel.consecutiveDays.collectAsState()
 
     Column(
         modifier = Modifier
@@ -61,31 +71,101 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
     ) {
         // 顶部间距
-        Spacer(Modifier.height(56.dp))
+        Spacer(Modifier.height(48.dp))
 
-        // 页面标题
-        Text(
-            text = stringResource(R.string.settings_title),
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 20.dp)
-        )
+        // 个人头像卡片
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(PrimaryCardBackground),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = PrimaryCardOnBackground,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                Spacer(Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "财务官用户",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "已记录 $totalBillCount 笔账单",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        // 数据摘要行
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            StatsSummaryItem(
+                label = "总记账",
+                value = "$totalBillCount 笔",
+                modifier = Modifier.weight(1f)
+            )
+            StatsSummaryItem(
+                label = "本月支出",
+                value = "¥${currentMonthExpense / 100.0}",
+                modifier = Modifier.weight(1f)
+            )
+            StatsSummaryItem(
+                label = "连续记账",
+                value = "${consecutiveDays} 天",
+                modifier = Modifier.weight(1f)
+            )
+        }
+
         Spacer(Modifier.height(24.dp))
 
         // ===== 权限设置 =====
-        IosSettingsSection(title = "权限设置") {
-            IosSettingsRow(
+        SettingsSection(title = "权限设置") {
+            SettingsRow(
                 label = stringResource(R.string.notification_permission),
                 value = if (isNotificationListenerEnabled) stringResource(R.string.enabled) else "未开启",
                 valueColor = if (isNotificationListenerEnabled) IncomeGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                 onClick = { viewModel.openNotificationListenerSettings() }
             )
-            IosSettingsRow(
+            SettingsRow(
                 label = stringResource(R.string.battery_optimization),
                 subtitle = stringResource(R.string.battery_optimization_desc),
                 onClick = { viewModel.requestIgnoreBatteryOptimization {} }
             )
-            IosSettingsRow(
+            SettingsRow(
                 label = "厂商保活设置",
                 subtitle = "根据手机品牌进行后台设置",
                 trailing = {
@@ -106,23 +186,23 @@ fun SettingsScreen(
         Spacer(Modifier.height(24.dp))
 
         // ===== 数据管理 =====
-        IosSettingsSection(title = "数据管理") {
-            IosSettingsRow(
+        SettingsSection(title = "数据管理") {
+            SettingsRow(
                 label = "预算管理",
                 subtitle = "设置每月各分类的预算上限",
                 onClick = { navController.navigate(NavRoutes.BUDGET) }
             )
-            IosSettingsRow(
+            SettingsRow(
                 label = "导入账单",
                 subtitle = "从微信或支付宝导入历史记录",
                 onClick = { navController.navigate(NavRoutes.IMPORT) }
             )
-            IosSettingsRow(
+            SettingsRow(
                 label = "导出账单",
                 subtitle = "导出为 CSV 文件",
                 onClick = { navController.navigate(NavRoutes.EXPORT) }
             )
-            IosSettingsRow(
+            SettingsRow(
                 label = "账本管理",
                 subtitle = "管理多个账本",
                 onClick = { navController.navigate(NavRoutes.LEDGER) },
@@ -133,18 +213,18 @@ fun SettingsScreen(
         Spacer(Modifier.height(24.dp))
 
         // ===== AI 功能 =====
-        IosSettingsSection(title = "AI 功能") {
-            IosSettingsRow(
+        SettingsSection(title = "AI 功能") {
+            SettingsRow(
                 label = "AI 智能记账",
                 subtitle = "配置 DeepSeek API Key",
                 onClick = { navController.navigate(NavRoutes.API_KEY) }
             )
-            IosSettingsRow(
+            SettingsRow(
                 label = "AI 助手",
                 subtitle = "分析消费情况、获取理财建议",
                 onClick = { navController.navigate(NavRoutes.AI_CHAT) }
             )
-            IosSettingsRow(
+            SettingsRow(
                 label = "快捷模板",
                 subtitle = "管理常用账单模板",
                 onClick = { navController.navigate(NavRoutes.TEMPLATE) },
@@ -155,11 +235,11 @@ fun SettingsScreen(
         Spacer(Modifier.height(24.dp))
 
         // ===== 关于 =====
-        IosSettingsSection(title = "关于") {
-            IosInfoRow(label = stringResource(R.string.app_name_label), value = stringResource(R.string.app_name))
-            IosInfoRow(label = stringResource(R.string.version), value = "1.0.0")
-            IosInfoRow(label = stringResource(R.string.data_storage), value = stringResource(R.string.data_storage_value))
-            IosInfoRow(
+        SettingsSection(title = "关于") {
+            InfoRow(label = stringResource(R.string.app_name_label), value = stringResource(R.string.app_name))
+            InfoRow(label = stringResource(R.string.version), value = "1.0.0")
+            InfoRow(label = stringResource(R.string.data_storage), value = stringResource(R.string.data_storage_value))
+            InfoRow(
                 label = stringResource(R.string.background_service),
                 value = stringResource(R.string.enabled),
                 showDivider = false
@@ -170,27 +250,40 @@ fun SettingsScreen(
     }
 }
 
-// ===== iOS 风格设置组件 =====
-
 @Composable
-private fun IosSettingsSection(
+private fun SettingsSection(
     title: String? = null,
     content: @Composable () -> Unit
 ) {
     Column {
         if (title != null) {
-            Text(
-                text = title.uppercase(),
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, letterSpacing = 0.5.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 36.dp, vertical = 8.dp)
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(3.dp)
+                        .height(16.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(AccentYellow)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp),
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
         }
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -202,7 +295,7 @@ private fun IosSettingsSection(
 }
 
 @Composable
-private fun IosSettingsRow(
+private fun SettingsRow(
     label: String,
     subtitle: String? = null,
     value: String? = null,
@@ -265,7 +358,41 @@ private fun IosSettingsRow(
 }
 
 @Composable
-private fun IosInfoRow(
+private fun StatsSummaryItem(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(
     label: String,
     value: String,
     showDivider: Boolean = true

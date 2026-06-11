@@ -32,7 +32,7 @@ class AddBillUseCase @Inject constructor(
         packageName: String
     ): AddBillResult {
         // 1. 去重检查
-        val checkResult = deduplicator.check(BuildTemporaryBill(parseResult, notificationText))
+        val checkResult = deduplicator.check(buildTemporaryBill(parseResult, notificationText))
         if (checkResult is DuplicateCheckResult.Duplicate) {
             return AddBillResult.Duplicate(checkResult.existingBillId)
         }
@@ -98,7 +98,7 @@ class AddBillUseCase @Inject constructor(
         return AddBillResult.Success(billId)
     }
 
-    private fun BuildTemporaryBill(
+    private fun buildTemporaryBill(
         parseResult: ParseResult.Success,
         notificationText: String
     ): Bill {

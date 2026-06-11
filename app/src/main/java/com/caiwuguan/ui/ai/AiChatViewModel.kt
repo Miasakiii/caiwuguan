@@ -113,9 +113,10 @@ class AiChatViewModel @Inject constructor(
                 // 构建 RAG 上下文
                 val systemPrompt = chatContextBuilder.buildSystemPrompt()
 
-                // 构建消息历史
+                // 构建消息历史（限制最近 20 条避免超出 token 限制）
                 val historyMessages = _messages.value
                     .filter { !it.isStreaming }
+                    .takeLast(20)
                     .map { ChatMessage(role = it.role, content = it.content) }
 
                 val apiMessages = listOf(
@@ -124,13 +125,23 @@ class AiChatViewModel @Inject constructor(
 
                 // 流式调用
                 val contentBuilder = StringBuilder()
+                var lastUpdateTime = 0L
                 deepSeekClient.chatStream(apiMessages).collect { token ->
                     contentBuilder.append(token)
-                    // 更新 AI 消息内容
-                    _messages.value = _messages.value.map { msg ->
-                        if (msg.isStreaming) msg.copy(content = contentBuilder.toString())
-                        else msg
+                    val now = System.currentTimeMillis()
+                    // 每 50ms 最多更新一次 UI，避免频繁重组
+                    if (now - lastUpdateTime >= 50) {
+                        lastUpdateTime = now
+                        _messages.value = _messages.value.map { msg ->
+                            if (msg.isStreaming) msg.copy(content = contentBuilder.toString())
+                            else msg
+                        }
                     }
+                }
+                // 确保最终内容更新
+                _messages.value = _messages.value.map { msg ->
+                    if (msg.isStreaming) msg.copy(content = contentBuilder.toString())
+                    else msg
                 }
 
                 // 流结束，保存 AI 回复到 Room

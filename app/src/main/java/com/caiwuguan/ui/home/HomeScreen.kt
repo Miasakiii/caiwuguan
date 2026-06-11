@@ -42,13 +42,17 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.caiwuguan.R
-import com.caiwuguan.domain.model.BillType
-import com.caiwuguan.ui.common.AmountText
 import com.caiwuguan.ui.common.BillCard
 import com.caiwuguan.ui.common.EmptyState
+import com.caiwuguan.ui.common.SegmentedControl
+import com.caiwuguan.ui.common.SummaryMiniCard
 import com.caiwuguan.ui.navigation.NavRoutes
-import com.caiwuguan.ui.theme.ExpenseRed
-import com.caiwuguan.ui.theme.IncomeGreen
+import com.caiwuguan.ui.theme.BalanceYellowDark
+import com.caiwuguan.ui.theme.BalanceYellowLight
+import com.caiwuguan.ui.theme.ExpenseRedDark
+import com.caiwuguan.ui.theme.ExpenseRedLight
+import com.caiwuguan.ui.theme.IncomeGreenDark
+import com.caiwuguan.ui.theme.IncomeGreenLight
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -59,14 +63,26 @@ fun HomeScreen(
     bottomPadding: Dp = 0.dp,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
-    val todayExpense by viewModel.todayExpense.collectAsState()
-    val todayIncome by viewModel.todayIncome.collectAsState()
-    val monthExpense by viewModel.monthExpense.collectAsState()
-    val monthIncome by viewModel.monthIncome.collectAsState()
+    val timeRange by viewModel.timeRange.collectAsState()
+    val periodExpense by viewModel.periodExpense.collectAsState()
+    val periodIncome by viewModel.periodIncome.collectAsState()
     val recentBills by viewModel.recentBills.collectAsState()
 
     val dateFormat = SimpleDateFormat("M月d日 EEEE", Locale.CHINESE)
-    val monthBalance = monthIncome - monthExpense
+    val periodBalance = periodIncome - periodExpense
+
+    val timeRangeOptions = listOf("日", "月", "年")
+    val selectedIndex = when (timeRange) {
+        TimeRange.DAY -> 0
+        TimeRange.MONTH -> 1
+        TimeRange.YEAR -> 2
+    }
+
+    val primaryLabel = when (timeRange) {
+        TimeRange.DAY -> "今日支出"
+        TimeRange.MONTH -> "本月支出"
+        TimeRange.YEAR -> "本年支出"
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -74,10 +90,9 @@ fun HomeScreen(
             .padding(bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
-        // 顶部间距
-        item { Spacer(Modifier.height(56.dp)) }
+        item { Spacer(Modifier.height(48.dp)) }
 
-        // 日期 — 克制的小字
+        // 日期
         item {
             Text(
                 text = dateFormat.format(Date()),
@@ -99,117 +114,96 @@ fun HomeScreen(
             Spacer(Modifier.height(20.dp))
         }
 
-        // 今日收支摘要卡 — 白色干净卡片
+        // 分段控制器
         item {
-            Card(
+            SegmentedControl(
+                options = timeRangeOptions,
+                selectedIndex = selectedIndex,
+                onSelect = { index ->
+                    val range = when (index) {
+                        0 -> TimeRange.DAY
+                        1 -> TimeRange.MONTH
+                        else -> TimeRange.YEAR
+                    }
+                    viewModel.setTimeRange(range)
+                },
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+
+        // 黑色大金额卡片
+        item {
+            PrimaryAmountCard(
+                label = primaryLabel,
+                amount = periodExpense,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+
+        // 三色小卡片
+        item {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        stringResource(R.string.today),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text(
-                                stringResource(R.string.expense),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "¥${String.format("%.2f", todayExpense / 100.0)}",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ExpenseRed
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                stringResource(R.string.income),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "¥${String.format("%.2f", todayIncome / 100.0)}",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = IncomeGreen
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        item { Spacer(Modifier.height(16.dp)) }
-
-        // 本月汇总 — iOS inset grouped 风格
-        item {
-            IosGroupedSection(title = "本月概览") {
-                IosGroupedRow(
-                    label = "支出",
-                    value = "¥${String.format("%.2f", monthExpense / 100.0)}",
-                    valueColor = ExpenseRed
-                )
-                IosGroupedRow(
+                SummaryMiniCard(
                     label = "收入",
-                    value = "¥${String.format("%.2f", monthIncome / 100.0)}",
-                    valueColor = IncomeGreen
+                    amount = periodIncome,
+                    backgroundColor = IncomeGreenLight,
+                    textColor = IncomeGreenDark,
+                    modifier = Modifier.weight(1f)
                 )
-                IosGroupedRow(
+                SummaryMiniCard(
+                    label = "支出",
+                    amount = periodExpense,
+                    backgroundColor = ExpenseRedLight,
+                    textColor = ExpenseRedDark,
+                    modifier = Modifier.weight(1f)
+                )
+                SummaryMiniCard(
                     label = "结余",
-                    value = "${if (monthBalance >= 0) "+" else ""}¥${String.format("%.2f", monthBalance / 100.0)}",
-                    valueColor = if (monthBalance >= 0) IncomeGreen else ExpenseRed,
-                    showDivider = false
+                    amount = periodBalance,
+                    backgroundColor = BalanceYellowLight,
+                    textColor = BalanceYellowDark,
+                    modifier = Modifier.weight(1f)
                 )
             }
+            Spacer(Modifier.height(20.dp))
         }
 
-        item { Spacer(Modifier.height(24.dp)) }
-
-        // 功能入口 — iOS grouped list 行
+        // 功能入口
         item {
-            IosGroupedSection {
-                IosNavigationRow(
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FeatureEntryCard(
                     icon = Icons.Default.AutoAwesome,
                     iconTint = MaterialTheme.colorScheme.primary,
                     title = "AI 助手",
-                    subtitle = "问问小财，了解你的消费情况",
-                    onClick = { navController.navigate(NavRoutes.AI_CHAT) }
+                    onClick = { navController.navigate(NavRoutes.AI_CHAT) },
+                    modifier = Modifier.weight(1f)
                 )
-                IosNavigationRow(
+                FeatureEntryCard(
                     icon = Icons.Default.Bolt,
                     iconTint = MaterialTheme.colorScheme.tertiary,
                     title = "快捷模板",
-                    subtitle = "常用账单一键记录",
                     onClick = { navController.navigate(NavRoutes.TEMPLATE) },
-                    showDivider = false
+                    modifier = Modifier.weight(1f)
                 )
             }
+            Spacer(Modifier.height(24.dp))
         }
 
-        item { Spacer(Modifier.height(24.dp)) }
-
-        // 最近账单 — section header
+        // 最近账单标题
         item {
-            Text(
-                text = stringResource(R.string.recent_bills).uppercase(Locale.getDefault()),
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, letterSpacing = 0.5.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-            )
+            SectionHeader(title = stringResource(R.string.recent_bills))
         }
 
         // 最近账单列表
@@ -223,7 +217,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
@@ -250,95 +244,57 @@ fun HomeScreen(
     }
 }
 
-// ===== iOS 风格组件 =====
-
 @Composable
-private fun IosGroupedSection(
-    title: String? = null,
-    content: @Composable () -> Unit
-) {
-    Column {
-        if (title != null) {
-            Text(
-                text = title.uppercase(Locale.getDefault()),
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, letterSpacing = 0.5.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 36.dp, vertical = 8.dp)
-            )
-        }
-        Card(
+private fun SectionHeader(title: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-        ) {
-            Column {
-                content()
-            }
-        }
+                .width(3.dp)
+                .height(16.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(com.caiwuguan.ui.theme.AccentYellow)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp),
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
 @Composable
-private fun IosGroupedRow(
-    label: String,
-    value: String,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface,
-    showDivider: Boolean = true
-) {
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                color = valueColor
-            )
-        }
-        if (showDivider) {
-            HorizontalDivider(
-                modifier = Modifier.padding(start = 16.dp),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun IosNavigationRow(
+private fun FeatureEntryCard(
     icon: ImageVector,
     iconTint: Color,
     title: String,
-    subtitle: String,
     onClick: () -> Unit,
-    showDivider: Boolean = true
+    modifier: Modifier = Modifier
 ) {
-    Column {
-        Row(
+    Card(
+        modifier = modifier
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .height(80.dp)
+                .padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            // 圆形图标背景
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
                     .background(iconTint.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
@@ -347,34 +303,15 @@ private fun IosNavigationRow(
                     imageVector = icon,
                     contentDescription = null,
                     tint = iconTint,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        if (showDivider) {
-            HorizontalDivider(
-                modifier = Modifier.padding(start = 60.dp),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

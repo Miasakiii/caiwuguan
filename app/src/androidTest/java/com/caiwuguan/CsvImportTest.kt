@@ -6,7 +6,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.caiwuguan.data.db.dao.BillDao
 import com.caiwuguan.data.db.database.AppDatabase
 import com.caiwuguan.data.db.entity.BillEntity
+import com.caiwuguan.domain.model.Bill
+import com.caiwuguan.domain.model.BillType
+import com.caiwuguan.domain.model.Category
 import com.caiwuguan.domain.model.Deduplicator
+import com.caiwuguan.domain.model.DuplicateCheckResult
+import com.caiwuguan.domain.model.PaymentSource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -16,10 +21,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * CSV 导入端到端测试
- * 测试导入 → 去重 → 存储流程
- */
 @RunWith(AndroidJUnit4::class)
 class CsvImportTest {
 
@@ -48,28 +49,28 @@ class CsvImportTest {
             createTestBill(
                 amount = 1000L,
                 merchant = "星巴克",
-                source = "wechat_csv",
+                source = PaymentSource.WECHAT,
                 timestamp = 1000L
             ),
             createTestBill(
                 amount = 2000L,
                 merchant = "肯德基",
-                source = "wechat_csv",
+                source = PaymentSource.WECHAT,
                 timestamp = 2000L
             ),
             createTestBill(
                 amount = 3000L,
                 merchant = "美团",
-                source = "wechat_csv",
+                source = PaymentSource.WECHAT,
                 timestamp = 3000L
             )
         )
 
         var importedCount = 0
         for (bill in bills) {
-            val check = deduplicator.checkDuplicate(bill)
-            if (check !is com.caiwuguan.domain.model.DuplicateCheckResult.Duplicate) {
-                billDao.insert(bill)
+            val check = deduplicator.check(bill)
+            if (check is DuplicateCheckResult.Unique) {
+                billDao.insert(toEntity(bill))
                 importedCount++
             }
         }
@@ -85,92 +86,101 @@ class CsvImportTest {
         val bill = createTestBill(
             amount = 1000L,
             merchant = "星巴克",
-            source = "wechat_csv",
+            source = PaymentSource.WECHAT,
             transactionId = "TXN001",
             timestamp = 1000L
         )
 
-        // 第一次导入
-        billDao.insert(bill)
+        billDao.insert(toEntity(bill))
 
-        // 第二次导入（相同 transactionId）
-        val duplicateBill = bill.copy(id = 0) // 重置 id
-        val check = deduplicator.checkDuplicate(duplicateBill)
+        val duplicateBill = bill.copy(id = 0)
+        val check = deduplicator.check(duplicateBill)
 
-        assertTrue("应该检测到重复", check is com.caiwuguan.domain.model.DuplicateCheckResult.Duplicate)
+        assertTrue("应该检测到重复", check is DuplicateCheckResult.Duplicate)
     }
 
     @Test
     fun importWithFuzzyDuplicates() = runTest {
         val timestamp = System.currentTimeMillis()
 
-        // 第一笔账单
         val bill1 = createTestBill(
             amount = 1000L,
             merchant = "星巴克",
-            source = "wechat_csv",
+            source = PaymentSource.WECHAT,
             timestamp = timestamp
         )
-        billDao.insert(bill1)
+        billDao.insert(toEntity(bill1))
 
-        // 3 分钟后的相似账单（模糊匹配）
         val bill2 = createTestBill(
             amount = 1000L,
             merchant = "星巴克",
-            source = "wechat_csv",
+            source = PaymentSource.WECHAT,
             timestamp = timestamp + 3 * 60 * 1000
         )
 
-        val check = deduplicator.checkDuplicate(bill2)
-        assertTrue("应该检测到模糊重复", check is com.caiwuguan.domain.model.DuplicateCheckResult.FuzzyDuplicate)
+        val check = deduplicator.check(bill2)
+        assertTrue("应该检测到模糊重复",
+            check is DuplicateCheckResult.Duplicate &&
+            (check as DuplicateCheckResult.Duplicate).matchType == DuplicateCheckResult.MatchType.FUZZY)
     }
 
     @Test
     fun importDifferentSourcesNoDuplicate() = runTest {
         val timestamp = System.currentTimeMillis()
 
-        // 微信导入
         val wechatBill = createTestBill(
             amount = 1000L,
             merchant = "星巴克",
-            source = "wechat_csv",
+            source = PaymentSource.WECHAT,
             timestamp = timestamp
         )
-        billDao.insert(wechatBill)
+        billDao.insert(toEntity(wechatBill))
 
-        // 支付宝导入（不同来源，不同交易号）
         val alipayBill = createTestBill(
             amount = 1000L,
             merchant = "星巴克",
-            source = "alipay_csv",
+            source = PaymentSource.ALIPAY,
             transactionId = "ALI001",
             timestamp = timestamp
         )
 
-        val check = deduplicator.checkDuplicate(alipayBill)
-        // 不同来源且不同交易号，不应该是精确重复
-        assertTrue("不同来源不应重复",
-            check !is com.caiwuguan.domain.model.DuplicateCheckResult.Duplicate)
+        val check = deduplicator.check(alipayBill)
+        assertTrue("不同来源不应重复", check is DuplicateCheckResult.Unique)
     }
 
     private fun createTestBill(
         amount: Long = 1000L,
         merchant: String = "测试商户",
-        category: String = "其他",
-        source: String = "manual",
+        category: Category = Category.OTHER,
+        source: PaymentSource = PaymentSource.CASH,
         transactionId: String? = null,
         timestamp: Long = System.currentTimeMillis()
-    ): BillEntity {
-        return BillEntity(
+    ): Bill {
+        return Bill(
             amount = amount,
-            isExpense = true,
+            type = BillType.EXPENSE,
             category = category,
             merchant = merchant,
             source = source,
             transactionId = transactionId,
-            timestamp = timestamp,
-            note = null,
-            ledgerId = 1L
+            timestamp = timestamp
+        )
+    }
+
+    private fun toEntity(bill: Bill): BillEntity {
+        return BillEntity(
+            id = bill.id,
+            amount = bill.amount,
+            type = bill.type.name,
+            category = bill.category.name,
+            merchant = bill.merchant,
+            description = bill.description,
+            source = bill.source.name,
+            transactionId = bill.transactionId,
+            notificationText = bill.notificationText,
+            isAutoRecorded = bill.isAutoRecorded,
+            timestamp = bill.timestamp,
+            createdAt = bill.createdAt
         )
     }
 }

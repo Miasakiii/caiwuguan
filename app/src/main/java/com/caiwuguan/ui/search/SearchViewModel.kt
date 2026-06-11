@@ -10,12 +10,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@OptIn(kotlinx.coroutines.FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val billDao: BillDao
@@ -40,19 +42,30 @@ class SearchViewModel @Inject constructor(
     val maxAmount: StateFlow<Long?> = _maxAmount.asStateFlow()
 
     init {
-        // 监听搜索查询变化
         viewModelScope.launch {
-            _searchQuery
-                .debounce(300) // 防抖
-                .flatMapLatest { query ->
-                    if (query.isBlank()) {
-                        flowOf(emptyList())
-                    } else {
-                        billDao.search(query)
-                    }
+            combine(
+                _searchQuery.debounce(300),
+                _selectedCategory,
+                _selectedType
+            ) { query, category, type ->
+                Triple(query, category, type)
+            }.flatMapLatest { (query, category, type) ->
+                if (query.isBlank() && category == null && type == null) {
+                    flowOf(emptyList())
+                } else if (query.isBlank()) {
+                    billDao.getAllBills()
+                } else {
+                    billDao.search(query)
                 }
-                .collect { results ->
-                    _searchResults.value = results.map { entity ->
+            }.collect { results ->
+                val categoryFilter = _selectedCategory.value
+                val typeFilter = _selectedType.value
+                _searchResults.value = results
+                    .filter { entity ->
+                        (categoryFilter == null || entity.category == categoryFilter.name) &&
+                        (typeFilter == null || entity.type == typeFilter.name)
+                    }
+                    .map { entity ->
                         Bill(
                             id = entity.id,
                             amount = entity.amount,
@@ -67,7 +80,7 @@ class SearchViewModel @Inject constructor(
                             timestamp = entity.timestamp
                         )
                     }
-                }
+            }
         }
     }
 

@@ -75,9 +75,9 @@ import com.caiwuguan.domain.model.Category
 import com.caiwuguan.ui.addbill.NlBillConfirmDialog
 import com.caiwuguan.ui.common.CategoryColors
 import com.caiwuguan.ui.common.CategoryIcon
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -317,9 +317,10 @@ fun AddBillScreen(
                         "日期",
                         style = MaterialTheme.typography.bodyLarge
                     )
-                    val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                    val dateFormatter = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm") }
+                    val zoneId = remember { ZoneId.systemDefault() }
                     Text(
-                        sdf.format(Date(timestamp)),
+                        dateFormatter.format(Instant.ofEpochMilli(timestamp).atZone(zoneId)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

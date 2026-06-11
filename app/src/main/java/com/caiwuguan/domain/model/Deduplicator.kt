@@ -1,5 +1,6 @@
 package com.caiwuguan.domain.model
 
+import java.util.Calendar
 import javax.inject.Inject
 
 /**
@@ -34,8 +35,16 @@ class Deduplicator @Inject constructor(
         )
 
         // 宽松匹配（同一天，跨来源）
-        val dayStart = bill.timestamp - (bill.timestamp % (24 * 60 * 60 * 1000L))
-        val dayEnd = dayStart + 24 * 60 * 60 * 1000L
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = bill.timestamp
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val dayStart = cal.timeInMillis
+        cal.add(Calendar.DAY_OF_MONTH, 1)
+        val dayEnd = cal.timeInMillis
         val loose = billDao.findLooseDuplicate(bill.amount, bill.merchant, dayStart, dayEnd)
         if (loose != null) return DuplicateCheckResult.Duplicate(
             DuplicateCheckResult.MatchType.LOOSE, loose.id

@@ -13,7 +13,7 @@ interface MerchantCategoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(merchantCategory: MerchantCategoryEntity): Long
 
-    @Query("SELECT category FROM merchant_categories WHERE merchant = :merchant LIMIT 1")
+    @Query("SELECT category FROM merchant_categories WHERE merchant = :merchant ORDER BY learnedAt DESC LIMIT 1")
     suspend fun getFavoriteCategory(merchant: String): String?
 
     @Query("SELECT * FROM merchant_categories ORDER BY learnedAt DESC LIMIT :limit")

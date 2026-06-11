@@ -36,7 +36,7 @@ class BudgetViewModel @Inject constructor(
 
     private val calendar = Calendar.getInstance()
     private val currentYear = calendar.get(Calendar.YEAR)
-    private val currentMonth = calendar.get(Calendar.MONTH)
+    private val currentMonth = calendar.get(Calendar.MONTH) + 1
 
     private val _selectedYear = MutableStateFlow(currentYear)
     val selectedYear: StateFlow<Int> = _selectedYear.asStateFlow()
@@ -60,7 +60,7 @@ class BudgetViewModel @Inject constructor(
         filtered.map { budget ->
             val dayStart = Calendar.getInstance().apply {
                 set(Calendar.YEAR, year)
-                set(Calendar.MONTH, month)
+                set(Calendar.MONTH, month - 1)
                 set(Calendar.DAY_OF_MONTH, 1)
                 set(Calendar.HOUR_OF_DAY, 0)
                 set(Calendar.MINUTE, 0)
@@ -70,7 +70,7 @@ class BudgetViewModel @Inject constructor(
 
             val dayEnd = Calendar.getInstance().apply {
                 set(Calendar.YEAR, year)
-                set(Calendar.MONTH, month)
+                set(Calendar.MONTH, month - 1)
                 set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
                 set(Calendar.HOUR_OF_DAY, 23)
                 set(Calendar.MINUTE, 59)
@@ -78,9 +78,8 @@ class BudgetViewModel @Inject constructor(
                 set(Calendar.MILLISECOND, 999)
             }.timeInMillis
 
-            // TODO: 需要查询特定分类的支出总额，目前BillDao没有此方法
-            // 暂时使用0作为占位符
-            BudgetItem(budget = budget, spent = 0L, remaining = budget.amount)
+            val spent = billDao.getExpenseByCategory(budget.category.name, dayStart, dayEnd) ?: 0L
+            BudgetItem(budget = budget, spent = spent, remaining = budget.amount - spent)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 

@@ -89,7 +89,7 @@ class AnnualReportViewModel @Inject constructor(
             val merchants = merchantsDeferred.await()
 
             // 将按月聚合数据转为 12 个月的列表
-            val monthlyMap = monthlyTrendData.await().associate { it.day to it.totalAmount }
+            val monthlyMap = monthlyTrendData.await().associate { it.month to it.totalAmount }
             val monthlyTrend = (1..12).map { month -> monthlyMap[month] ?: 0L }
 
             // 缓存 Calendar 实例避免跨午夜问题

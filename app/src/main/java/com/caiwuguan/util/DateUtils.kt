@@ -1,15 +1,16 @@
 package com.caiwuguan.util
 
-import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 object DateUtils {
 
-    private val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd", Locale.CHINA)
-    private val DATETIME_FORMAT = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
-    private val TIME_FORMAT = SimpleDateFormat("HH:mm", Locale.CHINA)
+    private val DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+    private val DATETIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+    private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
+    private val zoneId = ZoneId.systemDefault()
 
     /**
      * 获取某一月的第一天时间戳
@@ -88,7 +89,7 @@ object DateUtils {
         return if (isToday(timestamp)) {
             "今天"
         } else {
-            DATE_FORMAT.format(Date(timestamp))
+            DATE_FORMAT.format(Instant.ofEpochMilli(timestamp).atZone(zoneId))
         }
     }
 
@@ -96,14 +97,14 @@ object DateUtils {
      * 格式化时间为字符串
      */
     fun formatTime(timestamp: Long): String {
-        return TIME_FORMAT.format(Date(timestamp))
+        return TIME_FORMAT.format(Instant.ofEpochMilli(timestamp).atZone(zoneId))
     }
 
     /**
      * 格式化日期时间为字符串
      */
     fun formatDateTime(timestamp: Long): String {
-        return DATETIME_FORMAT.format(Date(timestamp))
+        return DATETIME_FORMAT.format(Instant.ofEpochMilli(timestamp).atZone(zoneId))
     }
 
     /**

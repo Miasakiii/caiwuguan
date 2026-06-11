@@ -81,6 +81,9 @@ interface BillDao {
     @Query("SELECT * FROM bills WHERE id = :id")
     suspend fun getBillById(id: Long): BillEntity?
 
+    @Query("SELECT SUM(amount) FROM bills WHERE type = 'EXPENSE' AND category = :category AND timestamp BETWEEN :start AND :end")
+    suspend fun getExpenseByCategory(category: String, start: Long, end: Long): Long?
+
     @Query("SELECT * FROM bills ORDER BY timestamp DESC")
     fun getAllBills(): Flow<List<BillEntity>>
 
@@ -121,12 +124,12 @@ interface BillDao {
     suspend fun getExpenseForRangeSuspend(start: Long, end: Long): Long?
 
     @Query(
-        "SELECT CAST(strftime('%m', timestamp / 1000, 'unixepoch', 'localtime') AS INTEGER) as day, " +
+        "SELECT CAST(strftime('%m', timestamp / 1000, 'unixepoch', 'localtime') AS INTEGER) as month, " +
         "SUM(amount) as totalAmount FROM bills " +
         "WHERE type = 'EXPENSE' AND timestamp BETWEEN :yearStart AND :yearEnd " +
-        "GROUP BY day ORDER BY day"
+        "GROUP BY month ORDER BY month"
     )
-    suspend fun getMonthlyTrendForYear(yearStart: Long, yearEnd: Long): List<DailyAmount>
+    suspend fun getMonthlyTrendForYear(yearStart: Long, yearEnd: Long): List<MonthlyAmount>
 
     // ========== 日消费查询（热力图）==========
 
@@ -137,6 +140,40 @@ interface BillDao {
         "GROUP BY day ORDER BY day"
     )
     fun getDailyExpenseForMonth(monthStart: Long, monthEnd: Long): Flow<List<DailyAmount>>
+
+    // ========== 月度对比/报表查询 ==========
+
+    @Query(
+        "SELECT CAST(strftime('%m', timestamp / 1000, 'unixepoch', 'localtime') AS INTEGER) as month, " +
+        "SUM(amount) as total FROM bills " +
+        "WHERE type = 'EXPENSE' AND timestamp BETWEEN :yearStart AND :yearEnd " +
+        "GROUP BY month ORDER BY month"
+    )
+    suspend fun getMonthlyExpenseByMonth(yearStart: Long, yearEnd: Long): List<MonthAmount>
+
+    @Query(
+        "SELECT CAST(strftime('%m', timestamp / 1000, 'unixepoch', 'localtime') AS INTEGER) as month, " +
+        "SUM(amount) as total FROM bills " +
+        "WHERE type = 'INCOME' AND timestamp BETWEEN :yearStart AND :yearEnd " +
+        "GROUP BY month ORDER BY month"
+    )
+    suspend fun getMonthlyIncomeByMonth(yearStart: Long, yearEnd: Long): List<MonthAmount>
+
+    @Query(
+        "SELECT category, SUM(amount) as total FROM bills " +
+        "WHERE type = 'EXPENSE' AND timestamp BETWEEN :start AND :end " +
+        "GROUP BY category ORDER BY total DESC"
+    )
+    suspend fun getCategoryBreakdownSuspend(start: Long, end: Long): List<CategoryAmount>
+
+    @Query(
+        "SELECT type, " +
+        "CAST(strftime('%m', timestamp / 1000, 'unixepoch', 'localtime') AS INTEGER) as month, " +
+        "SUM(amount) as total " +
+        "FROM bills WHERE timestamp BETWEEN :yearStart AND :yearEnd " +
+        "GROUP BY type, month"
+    )
+    suspend fun getMonthlyBreakdownByType(yearStart: Long, yearEnd: Long): List<MonthlyTypeAmount>
 
     // ========== Top 商户查询（过滤空商户）==========
 
@@ -157,4 +194,20 @@ data class MerchantAmount(
 data class DailyAmount(
     val day: Int,
     val totalAmount: Long
+)
+
+data class MonthlyAmount(
+    val month: Int,
+    val totalAmount: Long
+)
+
+data class MonthAmount(
+    val month: Int,
+    val total: Long
+)
+
+data class MonthlyTypeAmount(
+    val type: String,
+    val month: Int,
+    val total: Long
 )

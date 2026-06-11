@@ -1,6 +1,7 @@
 package com.caiwuguan.ui.export
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,6 +11,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import javax.inject.Inject
@@ -47,23 +49,26 @@ class ExportViewModel @Inject constructor(
                 cal.add(Calendar.MONTH, 1)
                 val end = cal.timeInMillis
 
-                billRepository.getBillsByDateRange(start, end).collect { bills ->
-                    if (bills.isEmpty()) {
-                        _exportState.value = ExportState.Error("该月没有账单记录")
-                        return@collect
-                    }
+                val bills = billRepository.getBillsByDateRange(start, end).first()
+                if (bills.isEmpty()) {
+                    _exportState.value = ExportState.Error("该月没有账单记录")
+                    return@launch
+                }
 
-                    val uri = csvExporter.exportToCsv(context, bills)
-                    if (uri != null) {
-                        _exportState.value = ExportState.Success(uri)
-                    } else {
-                        _exportState.value = ExportState.Error("导出失败")
-                    }
+                val uri = csvExporter.exportToCsv(context, bills)
+                if (uri != null) {
+                    _exportState.value = ExportState.Success(uri)
+                } else {
+                    _exportState.value = ExportState.Error("导出失败")
                 }
             } catch (e: Exception) {
                 _exportState.value = ExportState.Error("导出失败：${e.message}")
             }
         }
+    }
+
+    fun createShareIntent(uri: Uri): Intent {
+        return csvExporter.createShareIntent(uri)
     }
 
     fun resetState() {

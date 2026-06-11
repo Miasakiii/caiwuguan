@@ -39,20 +39,20 @@ class ImportViewModel @Inject constructor(
                     return@launch
                 }
 
-                val result = when (source) {
-                    ImportSource.WECHAT -> wechatCsvImporter.import(inputStream)
-                    ImportSource.ALIPAY -> alipayCsvImporter.import(inputStream)
-                }
+                inputStream.use { stream ->
+                    val result = when (source) {
+                        ImportSource.WECHAT -> wechatCsvImporter.import(stream)
+                        ImportSource.ALIPAY -> alipayCsvImporter.import(stream)
+                    }
 
-                inputStream.close()
-
-                _importState.value = when (result) {
-                    is ImportResult.Success -> ImportState.Success(
-                        importedCount = result.importedCount,
-                        duplicateCount = result.duplicateCount,
-                        failedCount = result.failedCount
-                    )
-                    is ImportResult.Error -> ImportState.Error(result.message)
+                    _importState.value = when (result) {
+                        is ImportResult.Success -> ImportState.Success(
+                            importedCount = result.importedCount,
+                            duplicateCount = result.duplicateCount,
+                            failedCount = result.failedCount
+                        )
+                        is ImportResult.Error -> ImportState.Error(result.message)
+                    }
                 }
             } catch (e: Exception) {
                 _importState.value = ImportState.Error("导入失败：${e.message}")

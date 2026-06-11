@@ -18,6 +18,8 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
             )
         """.trimIndent())
 
+        val now = System.currentTimeMillis()
+
         // 预插入默认支出分类
         val expenseCategories = listOf(
             Triple("餐饮", "Restaurant", "#FF5722"),
@@ -31,7 +33,7 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
         expenseCategories.forEachIndexed { index, (name, icon, color) ->
             db.execSQL("""
                 INSERT INTO custom_categories (name, icon, color, isExpense, sortOrder, isDefault, createdAt)
-                VALUES ('$name', '$icon', '$color', 1, $index, 1, ${System.currentTimeMillis()})
+                VALUES ('$name', '$icon', '$color', 1, $index, 1, $now)
             """.trimIndent())
         }
 
@@ -45,18 +47,18 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
         incomeCategories.forEachIndexed { index, (name, icon, color) ->
             db.execSQL("""
                 INSERT INTO custom_categories (name, icon, color, isExpense, sortOrder, isDefault, createdAt)
-                VALUES ('$name', '$icon', '$color', 0, $index, 1, ${System.currentTimeMillis()})
+                VALUES ('$name', '$icon', '$color', 0, $index, 1, $now)
             """.trimIndent())
         }
 
         // 其他分类（支出+收入通用）
         db.execSQL("""
             INSERT INTO custom_categories (name, icon, color, isExpense, sortOrder, isDefault, createdAt)
-            VALUES ('其他', 'MoreHoriz', '#9E9E9E', 1, 100, 1, ${System.currentTimeMillis()})
+            VALUES ('其他', 'MoreHoriz', '#9E9E9E', 1, 100, 1, $now)
         """.trimIndent())
         db.execSQL("""
             INSERT INTO custom_categories (name, icon, color, isExpense, sortOrder, isDefault, createdAt)
-            VALUES ('其他', 'MoreHoriz', '#9E9E9E', 0, 100, 1, ${System.currentTimeMillis()})
+            VALUES ('其他', 'MoreHoriz', '#9E9E9E', 0, 100, 1, $now)
         """.trimIndent())
     }
 }

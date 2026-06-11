@@ -32,6 +32,7 @@ class NotificationListenerServiceImpl : NotificationListenerService() {
     @Inject lateinit var addBillUseCase: AddBillUseCase
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile
     private var isInitialized = false
 
     override fun onCreate() {

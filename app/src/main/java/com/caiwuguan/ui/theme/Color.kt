@@ -70,3 +70,25 @@ val DarkSurfaceVariant = Color(0xFF2C2C2E)
 val DarkOnSurfaceVariant = Color(0xFF8E8E93)
 val DarkOutline = Color(0xFF48484A)
 val DarkOutlineVariant = Color(0xFF38383A)
+
+// ===== Trace 风格扩展色板 =====
+
+val AccentYellow = Color(0xFFFFB800)
+val AccentYellowContainer = Color(0xFFFFF4CC)
+val OnAccentYellowContainer = Color(0xFF7A5800)
+
+val IncomeGreenLight = Color(0xFFE8F8ED)
+val IncomeGreenDark = Color(0xFF1B8C3D)
+
+val ExpenseRedLight = Color(0xFFFDE8E8)
+val ExpenseRedDark = Color(0xFFD32F2F)
+
+val BalanceYellowLight = Color(0xFFFFF8E1)
+val BalanceYellowDark = Color(0xFFF5A623)
+
+val PrimaryCardBackground = Color(0xFF1A1A2E)
+val PrimaryCardOnBackground = Color(0xFFFFFFFF)
+
+val SegmentedControlBackground = Color(0xFFF0F0F5)
+val SegmentedControlSelectedText = Color(0xFFFFFFFF)
+val SegmentedControlUnselectedText = Color(0xFF8E8E93)

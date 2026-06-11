@@ -89,8 +89,6 @@ class KeepAliveService : Service() {
         handler.removeCallbacks(refreshRunnable)
         serviceScope.cancel()
         Log.d(TAG, "KeepAliveService destroyed")
-        // 被系统杀死时尝试重启
-        scheduleRestart()
     }
 
     /**
@@ -135,17 +133,15 @@ class KeepAliveService : Service() {
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "后台保活服务",
-                NotificationManager.IMPORTANCE_MIN
-            ).apply {
-                description = "财务官后台保活通知"
-            }
-            val manager = getSystemService(android.app.NotificationManager::class.java)
-            manager?.createNotificationChannel(channel)
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            "后台保活服务",
+            NotificationManager.IMPORTANCE_MIN
+        ).apply {
+            description = "财务官后台保活通知"
         }
+        val manager = getSystemService(android.app.NotificationManager::class.java)
+        manager?.createNotificationChannel(channel)
     }
 
     private fun updateNotificationWithTodayExpense() {
@@ -158,7 +154,8 @@ class KeepAliveService : Service() {
                     set(Calendar.MILLISECOND, 0)
                 }
                 val dayStart = calendar.timeInMillis
-                val dayEnd = dayStart + 24 * 60 * 60 * 1000L
+                calendar.add(Calendar.DAY_OF_MONTH, 1)
+                val dayEnd = calendar.timeInMillis
 
                 val totalExpense = billDao.getTotalExpense(dayStart, dayEnd).first() ?: 0L
                 val totalIncome = billDao.getTotalIncome(dayStart, dayEnd).first() ?: 0L

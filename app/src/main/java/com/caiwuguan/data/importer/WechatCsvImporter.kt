@@ -10,8 +10,9 @@ import com.caiwuguan.util.AmountExtractor
 import java.io.BufferedReader
 import java.io.InputStream
 import java.io.InputStreamReader
-import java.text.SimpleDateFormat
-import java.util.Locale
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,7 +29,7 @@ class WechatCsvImporter @Inject constructor(
     companion object {
         // 微信 CSV 格式示例：
         // 交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态,交易单号,商户单号,备注
-        private val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA)
+        private val DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
     }
 
     override suspend fun import(inputStream: java.io.InputStream): ImportResult {
@@ -108,7 +109,10 @@ class WechatCsvImporter @Inject constructor(
 
         // 解析日期
         val timestamp = try {
-            DATE_FORMAT.parse(dateStr)?.time ?: System.currentTimeMillis()
+            LocalDateTime.parse(dateStr, DATE_FORMAT)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
         } catch (e: Exception) {
             System.currentTimeMillis()
         }
@@ -147,8 +151,7 @@ class WechatCsvImporter @Inject constructor(
             .replace(",", "")
 
         return try {
-            val amount = cleanAmount.toDouble()
-            (amount * 100).toLong()
+            cleanAmount.toBigDecimal().movePointRight(2).toLong()
         } catch (e: Exception) {
             null
         }

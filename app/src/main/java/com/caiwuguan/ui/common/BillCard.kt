@@ -11,17 +11,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.caiwuguan.domain.model.Bill
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun BillCard(bill: Bill, onClick: () -> Unit) {
-    val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
+    val zoneId = remember { ZoneId.systemDefault() }
 
     Row(
         modifier = Modifier
@@ -40,7 +42,7 @@ fun BillCard(bill: Bill, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(
-                text = timeFormat.format(Date(bill.timestamp)),
+                text = timeFormatter.format(Instant.ofEpochMilli(bill.timestamp).atZone(zoneId)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -11,7 +11,7 @@ import androidx.room.PrimaryKey
         Index(value = ["category"]),
         Index(value = ["source"]),
         Index(value = ["source", "timestamp"]),
-        Index(value = ["source", "transactionId"])
+        Index(value = ["source", "transactionId"], unique = true)
     ]
 )
 data class BillEntity(

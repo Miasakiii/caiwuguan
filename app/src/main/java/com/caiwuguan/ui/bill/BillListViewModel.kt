@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.caiwuguan.domain.model.Bill
 import com.caiwuguan.domain.repository.BillRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +29,8 @@ class BillListViewModel @Inject constructor(
 
     private val _lastDeletedBill = MutableStateFlow<Bill?>(null)
     val lastDeletedBill: StateFlow<Bill?> = _lastDeletedBill.asStateFlow()
+
+    private var loadJob: Job? = null
 
     init {
         loadMonth()
@@ -68,6 +71,7 @@ class BillListViewModel @Inject constructor(
     }
 
     private fun loadMonth() {
+        loadJob?.cancel()
         val cal = Calendar.getInstance()
         cal.set(_currentYear.value, _currentMonth.value - 1, 1, 0, 0, 0)
         cal.set(Calendar.MILLISECOND, 0)
@@ -75,7 +79,7 @@ class BillListViewModel @Inject constructor(
         cal.add(Calendar.MONTH, 1)
         val end = cal.timeInMillis
 
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             repository.getBillsByDateRange(start, end).collect {
                 _bills.value = it
             }

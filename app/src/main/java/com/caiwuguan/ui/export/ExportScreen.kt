@@ -141,7 +141,7 @@ fun ExportScreen(
                             Spacer(Modifier.height(8.dp))
                             Button(onClick = {
                                 val shareIntent = Intent.createChooser(
-                                    com.caiwuguan.data.exporter.CsvExporter().createShareIntent(state.uri),
+                                    viewModel.createShareIntent(state.uri),
                                     "分享账单"
                                 )
                                 context.startActivity(shareIntent)

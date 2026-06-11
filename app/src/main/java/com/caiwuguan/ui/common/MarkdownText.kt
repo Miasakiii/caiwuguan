@@ -121,6 +121,10 @@ fun MarkdownText(
     }
 }
 
+private val CODE_REGEX = Regex("`([^`]+)`")
+private val BOLD_REGEX = Regex("\\*\\*([^*]+)\\*\\*")
+private val LINK_REGEX = Regex("\\[([^]]+)]\\(([^)]+)\\)")
+
 /**
  * 解析行内 Markdown：粗体、行内代码、链接
  */
@@ -129,12 +133,9 @@ private fun parseInlineMarkdown(text: String): AnnotatedString {
     return buildAnnotatedString {
         var remaining = text
         while (remaining.isNotEmpty()) {
-            // 行内代码 `code`
-            val codeMatch = Regex("`([^`]+)`").find(remaining)
-            // 粗体 **text**
-            val boldMatch = Regex("\\*\\*([^*]+)\\*\\*").find(remaining)
-            // 链接 [text](url)
-            val linkMatch = Regex("\\[([^]]+)]\\(([^)]+)\\)").find(remaining)
+            val codeMatch = CODE_REGEX.find(remaining)
+            val boldMatch = BOLD_REGEX.find(remaining)
+            val linkMatch = LINK_REGEX.find(remaining)
 
             // 找到最早出现的匹配
             val earliest = listOfNotNull(codeMatch, boldMatch, linkMatch)

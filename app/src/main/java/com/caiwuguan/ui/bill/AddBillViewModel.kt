@@ -123,7 +123,7 @@ class AddBillViewModel @Inject constructor(
     fun saveBill() {
         val amountStr = _amount.value
         if (amountStr.isBlank()) return
-        val amountValue = (amountStr.toDoubleOrNull() ?: return) * 100
+        val amountValue = amountStr.toBigDecimalOrNull()?.movePointRight(2)?.toLong() ?: return
         if (amountValue <= 0) return
 
         _saving.value = true

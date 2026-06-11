@@ -97,23 +97,25 @@ class DeepSeekClient @Inject constructor(
                 .build()
 
             val response = client.newCall(httpRequest).execute()
-            val responseBody = response.body?.string()
+            response.use { resp ->
+                val responseBody = resp.body?.string()
 
-            if (!response.isSuccessful) {
-                return@withContext Result.failure(Exception("API 请求失败: ${response.code} $responseBody"))
-            }
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(Exception("API 请求失败: ${resp.code} $responseBody"))
+                }
 
-            if (responseBody == null) {
-                return@withContext Result.failure(Exception("响应为空"))
-            }
+                if (responseBody == null) {
+                    return@withContext Result.failure(Exception("响应为空"))
+                }
 
-            val chatResponse = json.decodeFromString(ChatResponse.serializer(), responseBody)
-            val content = chatResponse.choices.firstOrNull()?.message?.content
+                val chatResponse = json.decodeFromString(ChatResponse.serializer(), responseBody)
+                val content = chatResponse.choices.firstOrNull()?.message?.content
 
-            if (content != null) {
-                Result.success(content)
-            } else {
-                Result.failure(Exception("无法解析响应"))
+                if (content != null) {
+                    Result.success(content)
+                } else {
+                    Result.failure(Exception("无法解析响应"))
+                }
             }
         } catch (e: Exception) {
             Result.failure(e)
