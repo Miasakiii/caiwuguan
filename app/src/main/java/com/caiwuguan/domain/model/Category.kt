@@ -1,18 +1,18 @@
 package com.caiwuguan.domain.model
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.CardGiftcard
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocalHospital
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.SportsEsports
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class Category(val displayName: String, val icon: String) {
@@ -35,18 +35,18 @@ enum class Category(val displayName: String, val icon: String) {
          */
         fun getMaterialIcon(category: Category): ImageVector {
             return when (category) {
-                FOOD -> Icons.Filled.Restaurant
-                TRANSPORT -> Icons.Filled.DirectionsCar
-                SHOPPING -> Icons.Filled.ShoppingCart
-                ENTERTAINMENT -> Icons.Filled.SportsEsports
-                HOUSING -> Icons.Filled.Home
-                MEDICAL -> Icons.Filled.LocalHospital
-                EDUCATION -> Icons.Filled.MenuBook
-                TRANSFER -> Icons.Filled.SwapHoriz
-                RED_PACKET -> Icons.Filled.CardGiftcard
-                SALARY -> Icons.Filled.AccountBalanceWallet
-                INVESTMENT -> Icons.Filled.TrendingUp
-                OTHER -> Icons.Filled.MoreHoriz
+                FOOD -> Icons.Outlined.Restaurant
+                TRANSPORT -> Icons.Outlined.DirectionsCar
+                SHOPPING -> Icons.Outlined.ShoppingCart
+                ENTERTAINMENT -> Icons.Outlined.SportsEsports
+                HOUSING -> Icons.Outlined.Home
+                MEDICAL -> Icons.Outlined.LocalHospital
+                EDUCATION -> Icons.Outlined.MenuBook
+                TRANSFER -> Icons.Outlined.SwapHoriz
+                RED_PACKET -> Icons.Outlined.CardGiftcard
+                SALARY -> Icons.Outlined.AccountBalanceWallet
+                INVESTMENT -> Icons.Outlined.TrendingUp
+                OTHER -> Icons.Outlined.MoreHoriz
             }
         }
     }

@@ -26,8 +26,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -125,7 +125,7 @@ fun AddBillScreen(
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = "返回",
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -163,7 +163,7 @@ fun AddBillScreen(
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         enabled = !nlParsing,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(11.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = MaterialTheme.colorScheme.primary,
                             unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
@@ -180,7 +180,7 @@ fun AddBillScreen(
                             )
                         } else {
                             Icon(
-                                Icons.AutoMirrored.Filled.Send,
+                                Icons.AutoMirrored.Outlined.Send,
                                 contentDescription = "解析",
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -371,7 +371,7 @@ fun AddBillScreen(
                     .padding(horizontal = 20.dp)
                     .height(50.dp),
                 enabled = amount.isNotBlank(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(11.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = Color.White,
@@ -439,7 +439,7 @@ private fun IosSegmentedControl(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxSize()
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(5.dp))
                 .background(
                     if (isExpense) MaterialTheme.colorScheme.surface else Color.Transparent
                 )
@@ -460,7 +460,7 @@ private fun IosSegmentedControl(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxSize()
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(5.dp))
                 .background(
                     if (!isExpense) MaterialTheme.colorScheme.surface else Color.Transparent
                 )
@@ -486,7 +486,7 @@ private fun CardSection(content: @Composable () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(11.dp),
         colors = androidx.compose.material3.CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -512,7 +512,7 @@ private fun CategoryGridItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(60.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(11.dp))
             .background(
                 if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
                 else Color.Transparent
@@ -520,7 +520,7 @@ private fun CategoryGridItem(
             .border(
                 width = if (isSelected) 1.5.dp else 0.5.dp,
                 color = animatedColor,
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(11.dp)
             )
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 4.dp)

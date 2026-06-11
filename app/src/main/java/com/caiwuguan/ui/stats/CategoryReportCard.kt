@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.TrendingDown
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.outlined.TrendingDown
+import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -53,8 +53,8 @@ fun CategoryReportCard(
         Card(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(12.dp),
+                .padding(horizontal = 24.dp),
+            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -79,8 +79,8 @@ fun CategoryReportCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(12.dp),
+            .padding(horizontal = 24.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -150,7 +150,7 @@ fun CategoryReportCard(
                     HorizontalDivider(
                         modifier = Modifier.padding(start = 48.dp),
                         thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
                 }
             }
@@ -201,7 +201,7 @@ private fun CategoryReportItem(stat: CategoryStatWithComparison) {
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = if (isIncrease) Icons.Default.TrendingUp else Icons.Default.TrendingDown,
+                        imageVector = if (isIncrease) Icons.Outlined.TrendingUp else Icons.Outlined.TrendingDown,
                         contentDescription = null,
                         tint = if (isIncrease) Color(0xFFFF3B30) else Color(0xFF34C759),
                         modifier = Modifier.size(12.dp)

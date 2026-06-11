@@ -7,10 +7,17 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+
+// ============================================================
+// 财务官 — Apple-inspired Theme
+// ============================================================
 
 private val LightColorScheme = lightColorScheme(
     primary = Primary,
@@ -36,7 +43,7 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = SurfaceVariant,
     onSurfaceVariant = OnSurfaceVariant,
     outline = Outline,
-    outlineVariant = OutlineVariant
+    outlineVariant = OutlineVariant,
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -63,19 +70,35 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
     outline = DarkOutline,
-    outlineVariant = DarkOutlineVariant
+    outlineVariant = DarkOutlineVariant,
 )
 
+// ============================================================
+// Spacing Tokens —— 8px 基础节奏（Apple 的间距语法）
+// ============================================================
+object AppSpacing {
+    val xxs: Dp = 4.dp
+    val xs:  Dp = 8.dp
+    val sm:  Dp = 12.dp
+    val md:  Dp = 16.dp     // Apple 用 17，Android 用 16 更合拍
+    val lg:  Dp = 24.dp
+    val xl:  Dp = 32.dp
+    val xxl: Dp = 48.dp
+    val section: Dp = 64.dp // 区块上下 padding（移动端相对 Apple 的 80 收紧）
+}
+
+// CompositionLocal 让 spacing 可被 Composable 拿到
+val LocalAppSpacing = staticCompositionLocalOf { AppSpacing }
+
+// ============================================================
+// Theme Composable
+// ============================================================
 @Composable
 fun CaiwuguanTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false, // 禁用动态色，使用自定义 iOS 色板
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -85,12 +108,16 @@ fun CaiwuguanTheme(
             @Suppress("DEPRECATION")
             window.statusBarColor = Color.Transparent.toArgb()
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            // 导航栏透明
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = Color.Transparent.toArgb()
         }
     }
 
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
+        shapes = AppleShapes,
         content = content
     )
 }

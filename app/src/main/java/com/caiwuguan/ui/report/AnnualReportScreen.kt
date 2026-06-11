@@ -20,7 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,7 +64,7 @@ fun AnnualReportScreen(
                 title = { Text("${state.year} 年度报告") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
                     }
                 }
             )
@@ -147,7 +147,7 @@ private fun OverviewCard(state: AnnualReportState) {
             Text(
                 text = "${state.year} 年度总览",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(16.dp))
 
@@ -177,7 +177,7 @@ private fun StatItem(label: String, value: String, color: Color) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = color
         )
         Text(
@@ -192,7 +192,7 @@ private fun StatItem(label: String, value: String, color: Color) {
 private fun DailyAverageCard(state: AnnualReportState) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("每日消费", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("每日消费", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(12.dp))
 
             Row(
@@ -204,7 +204,7 @@ private fun DailyAverageCard(state: AnnualReportState) {
                     Text(
                         "¥%.2f".format(state.dailyAverage / 100.0),
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = Color(0xFFF44336)
                     )
                 }
@@ -215,7 +215,7 @@ private fun DailyAverageCard(state: AnnualReportState) {
                         Text(
                             "¥%.2f".format(max.amount / 100.0),
                             style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = Color(0xFFFF9800)
                         )
                         Text(
@@ -247,7 +247,7 @@ private fun ConsumptionTypeCard(state: AnnualReportState) {
             Text(
                 text = state.consumptionType,
                 style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -263,7 +263,7 @@ private fun ConsumptionTypeCard(state: AnnualReportState) {
 private fun MonthlyTrendCard(state: AnnualReportState) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("月度趋势", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("月度趋势", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(12.dp))
 
             val maxExpense = state.monthlyTrend.maxOrNull() ?: 1L
@@ -306,7 +306,7 @@ private fun MonthlyTrendCard(state: AnnualReportState) {
 private fun CategoryBreakdownCard(state: AnnualReportState) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("分类占比", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("分类占比", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(12.dp))
 
             val total = state.categoryBreakdown.sumOf { it.total }
@@ -342,7 +342,7 @@ private fun CategoryBreakdownCard(state: AnnualReportState) {
                     Text(
                         text = "¥%.0f".format(total / 100.0),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 
@@ -391,7 +391,7 @@ private fun CategoryBreakdownCard(state: AnnualReportState) {
 private fun TopMerchantsCard(state: AnnualReportState) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("常去商户 Top 5", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("常去商户 Top 5", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(12.dp))
 
             state.topMerchants.forEachIndexed { index, merchant ->
@@ -418,7 +418,7 @@ private fun TopMerchantsCard(state: AnnualReportState) {
                         Text(
                             text = "${index + 1}",
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (index < 3) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -441,7 +441,7 @@ private fun TopMerchantsCard(state: AnnualReportState) {
                     Text(
                         text = "¥%.0f".format(merchant.totalAmount / 100.0),
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -462,7 +462,7 @@ private fun AiCommentCard(state: AnnualReportState) {
                 Text(
                     text = "🤖 AI 寄语",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(

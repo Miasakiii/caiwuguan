@@ -25,28 +25,28 @@ fun PrimaryAmountCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier
-            .fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = PrimaryCardBackground),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
-            modifier = Modifier.padding(24.dp)
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 28.dp)
         ) {
             Text(
                 text = label,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = PrimaryCardOnBackground.copy(alpha = 0.6f)
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
+                color = PrimaryCardOnBackground.copy(alpha = 0.5f),
+                letterSpacing = 0.3.sp
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "¥${String.format("%.2f", amount / 100.0)}",
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 36.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = PrimaryCardOnBackground,
-                style = MaterialTheme.typography.displaySmall
+                letterSpacing = (-0.5).sp
             )
         }
     }

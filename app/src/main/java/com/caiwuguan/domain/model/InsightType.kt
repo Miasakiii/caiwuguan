@@ -1,13 +1,13 @@
 package com.caiwuguan.domain.model
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.CompareArrows
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.ShowChart
-import androidx.compose.material.icons.filled.TrendingDown
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Assessment
+import androidx.compose.material.icons.outlined.CompareArrows
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.ShowChart
+import androidx.compose.material.icons.outlined.TrendingDown
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class InsightType(val displayName: String, val icon: String) {
@@ -22,13 +22,13 @@ enum class InsightType(val displayName: String, val icon: String) {
     companion object {
         fun getMaterialIcon(type: InsightType): ImageVector {
             return when (type) {
-                MONTHLY_REPORT -> Icons.Filled.Assessment
-                ANOMALY_DETECTION -> Icons.Filled.Warning
-                DUPLICATE_DETECTION -> Icons.Filled.ContentCopy
-                MONTH_OVER_MONTH -> Icons.Filled.CompareArrows
-                BUDGET_ALERT -> Icons.Filled.Warning
-                SPENDING_TREND -> Icons.Filled.TrendingDown
-                PERSONALIZED_TIP -> Icons.Filled.Lightbulb
+                MONTHLY_REPORT -> Icons.Outlined.Assessment
+                ANOMALY_DETECTION -> Icons.Outlined.Warning
+                DUPLICATE_DETECTION -> Icons.Outlined.ContentCopy
+                MONTH_OVER_MONTH -> Icons.Outlined.CompareArrows
+                BUDGET_ALERT -> Icons.Outlined.Warning
+                SPENDING_TREND -> Icons.Outlined.TrendingDown
+                PERSONALIZED_TIP -> Icons.Outlined.Lightbulb
             }
         }
     }

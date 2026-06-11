@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -63,14 +63,14 @@ fun LedgerScreen(
                 title = { Text("账本管理") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
                     }
                 }
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { viewModel.showAddDialog() }) {
-                Icon(Icons.Default.Add, contentDescription = "添加账本")
+                Icon(Icons.Outlined.Add, contentDescription = "添加账本")
             }
         }
     ) { paddingValues ->
@@ -169,7 +169,7 @@ private fun LedgerItemCard(
             if (!ledger.isDefault) {
                 IconButton(onClick = onSetDefault) {
                     Icon(
-                        Icons.Default.CheckCircle,
+                        Icons.Outlined.CheckCircle,
                         contentDescription = "设为默认",
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -178,7 +178,7 @@ private fun LedgerItemCard(
 
             IconButton(onClick = onEdit) {
                 Icon(
-                    Icons.Default.Edit,
+                    Icons.Outlined.Edit,
                     contentDescription = "编辑",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -187,7 +187,7 @@ private fun LedgerItemCard(
             if (!ledger.isDefault) {
                 IconButton(onClick = { showDeleteConfirm = true }) {
                     Icon(
-                        Icons.Default.Delete,
+                        Icons.Outlined.Delete,
                         contentDescription = "删除",
                         tint = MaterialTheme.colorScheme.error
                     )

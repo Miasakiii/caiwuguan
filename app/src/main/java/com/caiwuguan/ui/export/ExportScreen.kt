@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,7 +52,7 @@ fun ExportScreen(
                 title = { Text("导出账单") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
                     }
                 }
             )
@@ -83,18 +83,18 @@ fun ExportScreen(
                             val totalMonths = year * 12 + month - 2
                             viewModel.selectMonth(totalMonths / 12, totalMonths % 12 + 1)
                         }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "上个月")
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "上个月")
                         }
                         Text(
                             "${year}年${month}月",
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                         IconButton(onClick = {
                             val totalMonths = year * 12 + month
                             viewModel.selectMonth(totalMonths / 12, totalMonths % 12 + 1)
                         }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "下个月")
+                            Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "下个月")
                         }
                     }
                 }

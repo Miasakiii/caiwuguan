@@ -54,7 +54,7 @@ fun NlBillConfirmDialog(
                             text = if (billData.type == BillType.EXPENSE) "-¥${String.format("%.2f", billData.amount / 100.0)}"
                             else "+¥${String.format("%.2f", billData.amount / 100.0)}",
                             style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (billData.type == BillType.EXPENSE) {
                                 MaterialTheme.colorScheme.error
                             } else {
@@ -105,7 +105,7 @@ private fun InfoRow(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Normal
         )
     }
 }

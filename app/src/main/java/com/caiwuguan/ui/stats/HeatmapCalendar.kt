@@ -86,7 +86,7 @@ fun HeatmapCalendar(
                                 .weight(1f)
                                 .aspectRatio(1f)
                                 .padding(2.dp)
-                                .clip(RoundedCornerShape(4.dp))
+                                .clip(RoundedCornerShape(5.dp))
                                 .background(getHeatmapColor(intensity))
                                 .clickable { onDayClick(day) },
                             contentAlignment = Alignment.Center
@@ -136,10 +136,10 @@ fun HeatmapCalendar(
 
 private fun getHeatmapColor(intensity: Float): Color {
     return when {
-        intensity == 0f -> Color(0xFFEBEDF0)
-        intensity < 0.25f -> Color(0xFF9BE9A8)
-        intensity < 0.5f -> Color(0xFF40C463)
-        intensity < 0.75f -> Color(0xFF30A14E)
-        else -> Color(0xFF216E39)
+        intensity == 0f -> Color(0xFFF2F2F7)       // iOS 系统灰
+        intensity < 0.25f -> Color(0xFFB8E6C2)      // 浅绿
+        intensity < 0.5f -> Color(0xFF6CD486)       // 中绿
+        intensity < 0.75f -> Color(0xFF34C759)      // iOS 绿
+        else -> Color(0xFF1B8A3A)                    // 深绿
     }
 }

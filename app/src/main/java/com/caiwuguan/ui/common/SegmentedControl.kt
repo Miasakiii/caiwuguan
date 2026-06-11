@@ -1,7 +1,6 @@
 package com.caiwuguan.ui.common
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,11 +21,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.caiwuguan.ui.theme.AccentYellow
 import com.caiwuguan.ui.theme.SegmentedControlBackground
+import com.caiwuguan.ui.theme.SegmentedControlSelected
 import com.caiwuguan.ui.theme.SegmentedControlSelectedText
 import com.caiwuguan.ui.theme.SegmentedControlUnselectedText
 
@@ -40,17 +40,17 @@ fun SegmentedControl(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(36.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .height(32.dp)
+            .clip(RoundedCornerShape(8.dp))
             .background(SegmentedControlBackground)
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+            .padding(2.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
         options.forEachIndexed { index, option ->
             val isSelected = selectedIndex == index
             val animatedBackground by animateColorAsState(
-                targetValue = if (isSelected) AccentYellow else SegmentedControlBackground.copy(alpha = 0f),
+                targetValue = if (isSelected) SegmentedControlSelected else SegmentedControlBackground.copy(alpha = 0f),
                 animationSpec = spring(stiffness = 400f),
                 label = "segment_bg"
             )
@@ -59,17 +59,18 @@ fun SegmentedControl(
                 animationSpec = spring(stiffness = 400f),
                 label = "segment_text"
             )
-            val animatedScale by animateFloatAsState(
-                targetValue = if (isSelected) 1.02f else 1f,
-                animationSpec = spring(stiffness = 400f),
-                label = "segment_scale"
-            )
 
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(8.dp))
+                    .then(
+                        if (isSelected) Modifier.shadow(
+                            elevation = 1.dp,
+                            shape = RoundedCornerShape(8.dp)
+                        ) else Modifier
+                    )
                     .background(animatedBackground)
                     .clickable(
                         indication = null,
@@ -80,8 +81,8 @@ fun SegmentedControl(
             ) {
                 Text(
                     text = option,
-                    fontSize = 14.sp,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontSize = 13.sp,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = animatedTextColor
                 )
             }

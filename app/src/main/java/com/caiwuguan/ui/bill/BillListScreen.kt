@@ -15,9 +15,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -81,7 +81,6 @@ fun BillListScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val hapticFeedback = LocalHapticFeedback.current
 
-    // 监听删除事件，显示 Snackbar
     LaunchedEffect(lastDeletedBill) {
         lastDeletedBill?.let { bill ->
             val result = snackbarHostState.showSnackbar(
@@ -97,7 +96,6 @@ fun BillListScreen(
         }
     }
 
-    // 删除确认对话框
     billToDelete?.let { bill ->
         AlertDialog(
             onDismissRequest = { billToDelete = null },
@@ -131,54 +129,53 @@ fun BillListScreen(
                 .padding(bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            // 顶部间距
             item { Spacer(Modifier.height(56.dp)) }
 
-            // 页面标题 + 月份切换 — iOS 风格
+            // 页面标题 + 月份切换
             item {
-                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 24.dp)) {
                     Text(
                         text = stringResource(R.string.nav_bills),
                         style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(16.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { viewModel.previousMonth() }) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.previous_month),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Text(
-                            text = "${year}年${month}月",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Row {
-                            IconButton(onClick = { navController.navigate(NavRoutes.SEARCH) }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { viewModel.previousMonth() }) {
                                 Icon(
-                                    Icons.Default.Search,
-                                    contentDescription = "搜索",
+                                    Icons.AutoMirrored.Outlined.ArrowBack,
+                                    contentDescription = stringResource(R.string.previous_month),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
+                            Text(
+                                text = "${year}年${month}月",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
                             IconButton(onClick = { viewModel.nextMonth() }) {
                                 Icon(
-                                    Icons.AutoMirrored.Filled.ArrowForward,
+                                    Icons.AutoMirrored.Outlined.ArrowForward,
                                     contentDescription = stringResource(R.string.next_month),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
+                        IconButton(onClick = { navController.navigate(NavRoutes.SEARCH) }) {
+                            Icon(
+                                Icons.Outlined.Search,
+                                contentDescription = "搜索",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
             }
 
             if (bills.isEmpty()) {
@@ -186,32 +183,35 @@ fun BillListScreen(
                     EmptyState(message = stringResource(R.string.empty_month_bills))
                 }
             } else {
-                // 按日期分组 — iOS grouped list 风格
                 val groupedBills = bills.groupBy { bill ->
                     val sdf = SimpleDateFormat("M月d日 EEEE", Locale.CHINESE)
                     sdf.format(Date(bill.timestamp))
                 }
 
                 groupedBills.forEach { (date, dateBills) ->
-                    // Section header
                     stickyHeader {
-                        Text(
-                            text = date,
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, letterSpacing = 0.5.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.background)
-                                .padding(horizontal = 36.dp, vertical = 8.dp)
-                        )
+                                .padding(horizontal = 24.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = date,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                    // Grouped card
+
                     item {
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp),
-                            shape = RoundedCornerShape(12.dp),
+                                .padding(horizontal = 24.dp),
+                            shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
@@ -231,8 +231,11 @@ fun BillListScreen(
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxSize()
-                                                    .background(ExpenseRed)
-                                                    .padding(horizontal = 20.dp),
+                                                    .background(
+                                                        ExpenseRed,
+                                                        RoundedCornerShape(18.dp)
+                                                    )
+                                                    .padding(horizontal = 24.dp),
                                                 contentAlignment = Alignment.CenterEnd
                                             ) {
                                                 Text(
@@ -249,16 +252,16 @@ fun BillListScreen(
                                     }
                                     if (index < dateBills.lastIndex) {
                                         HorizontalDivider(
-                                            modifier = Modifier.padding(start = 64.dp),
+                                            modifier = Modifier.padding(start = 68.dp),
                                             thickness = 0.5.dp,
-                                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                            color = MaterialTheme.colorScheme.outlineVariant
                                         )
                                     }
                                 }
                             }
                         }
                     }
-                    item { Spacer(Modifier.height(16.dp)) }
+                    item { Spacer(Modifier.height(12.dp)) }
                 }
             }
 

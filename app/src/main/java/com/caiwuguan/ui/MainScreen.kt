@@ -21,11 +21,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -84,10 +84,10 @@ private fun MainContent() {
     val currentDestination = navBackStackEntry?.destination
 
     val bottomNavItems = listOf(
-        BottomNavItem(stringResource(R.string.nav_home), Icons.Default.Home, NavRoutes.HOME),
-        BottomNavItem(stringResource(R.string.nav_bills), Icons.AutoMirrored.Filled.List, NavRoutes.BILL_LIST),
-        BottomNavItem(stringResource(R.string.nav_stats), Icons.Default.BarChart, NavRoutes.STATS),
-        BottomNavItem(stringResource(R.string.nav_settings), Icons.Default.Settings, NavRoutes.SETTINGS)
+        BottomNavItem(stringResource(R.string.nav_home), Icons.Outlined.Home, NavRoutes.HOME),
+        BottomNavItem(stringResource(R.string.nav_bills), Icons.AutoMirrored.Outlined.List, NavRoutes.BILL_LIST),
+        BottomNavItem(stringResource(R.string.nav_stats), Icons.Outlined.BarChart, NavRoutes.STATS),
+        BottomNavItem(stringResource(R.string.nav_settings), Icons.Outlined.Settings, NavRoutes.SETTINGS)
     )
 
     val showBottomBar = currentDestination?.route in bottomNavItems.map { it.route }
@@ -151,7 +151,7 @@ private fun MainContent() {
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Default.Add,
+                        Icons.Outlined.Add,
                         contentDescription = stringResource(R.string.fab_add_bill),
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
                         modifier = Modifier.size(26.dp)

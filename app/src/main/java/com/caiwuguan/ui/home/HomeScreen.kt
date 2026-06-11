@@ -1,5 +1,6 @@
 package com.caiwuguan.ui.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,9 +18,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -47,10 +48,12 @@ import com.caiwuguan.ui.common.EmptyState
 import com.caiwuguan.ui.common.SegmentedControl
 import com.caiwuguan.ui.common.SummaryMiniCard
 import com.caiwuguan.ui.navigation.NavRoutes
+import com.caiwuguan.ui.theme.AccentYellow
 import com.caiwuguan.ui.theme.BalanceYellowDark
 import com.caiwuguan.ui.theme.BalanceYellowLight
 import com.caiwuguan.ui.theme.ExpenseRedDark
 import com.caiwuguan.ui.theme.ExpenseRedLight
+import com.caiwuguan.ui.theme.Hairline
 import com.caiwuguan.ui.theme.IncomeGreenDark
 import com.caiwuguan.ui.theme.IncomeGreenLight
 import java.text.SimpleDateFormat
@@ -90,15 +93,15 @@ fun HomeScreen(
             .padding(bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
-        item { Spacer(Modifier.height(48.dp)) }
+        item { Spacer(Modifier.height(56.dp)) }
 
         // 日期
         item {
             Text(
                 text = dateFormat.format(Date()),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp)
+                modifier = Modifier.padding(horizontal = 24.dp)
             )
             Spacer(Modifier.height(4.dp))
         }
@@ -108,8 +111,7 @@ fun HomeScreen(
             Text(
                 text = stringResource(R.string.nav_home),
                 style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp)
+                modifier = Modifier.padding(horizontal = 24.dp)
             )
             Spacer(Modifier.height(20.dp))
         }
@@ -127,9 +129,9 @@ fun HomeScreen(
                     }
                     viewModel.setTimeRange(range)
                 },
-                modifier = Modifier.padding(horizontal = 20.dp)
+                modifier = Modifier.padding(horizontal = 24.dp)
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(20.dp))
         }
 
         // 黑色大金额卡片
@@ -137,7 +139,7 @@ fun HomeScreen(
             PrimaryAmountCard(
                 label = primaryLabel,
                 amount = periodExpense,
-                modifier = Modifier.padding(horizontal = 20.dp)
+                modifier = Modifier.padding(horizontal = 24.dp)
             )
             Spacer(Modifier.height(12.dp))
         }
@@ -147,7 +149,7 @@ fun HomeScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SummaryMiniCard(
@@ -172,7 +174,7 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(24.dp))
         }
 
         // 功能入口
@@ -180,30 +182,40 @@ fun HomeScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 FeatureEntryCard(
-                    icon = Icons.Default.AutoAwesome,
+                    icon = Icons.Outlined.AutoAwesome,
                     iconTint = MaterialTheme.colorScheme.primary,
                     title = "AI 助手",
                     onClick = { navController.navigate(NavRoutes.AI_CHAT) },
                     modifier = Modifier.weight(1f)
                 )
                 FeatureEntryCard(
-                    icon = Icons.Default.Bolt,
-                    iconTint = MaterialTheme.colorScheme.tertiary,
+                    icon = Icons.Outlined.Bolt,
+                    iconTint = AccentYellow,
                     title = "快捷模板",
                     onClick = { navController.navigate(NavRoutes.TEMPLATE) },
                     modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(28.dp))
         }
 
         // 最近账单标题
         item {
-            SectionHeader(title = stringResource(R.string.recent_bills))
+            SectionHeader(
+                title = stringResource(R.string.recent_bills),
+                action = {
+                    Text(
+                        text = "查看全部",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                },
+                onActionClick = { navController.navigate(NavRoutes.BILL_LIST) }
+            )
         }
 
         // 最近账单列表
@@ -216,10 +228,11 @@ fun HomeScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    shape = RoundedCornerShape(16.dp),
+                        .padding(horizontal = 24.dp),
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    border = BorderStroke(1.dp, Hairline)
                 ) {
                     recentBills.forEachIndexed { index, bill ->
                         BillCard(
@@ -230,9 +243,9 @@ fun HomeScreen(
                         )
                         if (index < recentBills.lastIndex) {
                             HorizontalDivider(
-                                modifier = Modifier.padding(start = 64.dp),
+                                modifier = Modifier.padding(start = 68.dp),
                                 thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                color = MaterialTheme.colorScheme.outlineVariant
                             )
                         }
                     }
@@ -240,32 +253,36 @@ fun HomeScreen(
             }
         }
 
-        item { Spacer(Modifier.height(16.dp)) }
+        item { Spacer(Modifier.height(20.dp)) }
     }
 }
 
 @Composable
-private fun SectionHeader(title: String) {
+private fun SectionHeader(
+    title: String,
+    action: @Composable (() -> Unit)? = null,
+    onActionClick: (() -> Unit)? = null
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .width(3.dp)
-                .height(16.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(com.caiwuguan.ui.theme.AccentYellow)
-        )
-        Spacer(Modifier.width(8.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp),
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
         )
+        if (action != null && onActionClick != null) {
+            Box(
+                modifier = Modifier.clickable(onClick = onActionClick)
+            ) {
+                action()
+            }
+        }
     }
 }
 
@@ -278,39 +295,39 @@ private fun FeatureEntryCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, Hairline)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(80.dp)
-                .padding(12.dp),
+                .height(88.dp)
+                .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(iconTint.copy(alpha = 0.12f)),
+                    .background(iconTint.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = iconTint,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }

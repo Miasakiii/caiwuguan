@@ -15,6 +15,17 @@ import com.caiwuguan.domain.model.BillType
 import com.caiwuguan.ui.theme.ExpenseRed
 import com.caiwuguan.ui.theme.IncomeGreen
 
+// ============================================================
+// 财务官 — AmountText（Apple 风格）
+// 用途：账单列表中的金额文本，带符号与语义色
+// 设计要点：
+//   - 支出：ExpenseRed（深红 #D70015）
+//   - 收入：IncomeGreen（深绿 #248A3D）
+//   - 字重 SemiBold（600），不用 Medium（500）
+//   - 数字使用 bodyLarge（17sp）+ Apple tight letter-spacing
+//   - 数字动画：400ms 缓动
+// ============================================================
+
 @Composable
 fun AmountText(amount: Long, type: BillType) {
     val isExpense = type == BillType.EXPENSE
@@ -36,7 +47,8 @@ fun AmountText(amount: Long, type: BillType) {
     Text(
         text = "$sign¥${String.format("%.2f", animatedValue)}",
         color = color,
-        fontWeight = FontWeight.Medium,
-        style = MaterialTheme.typography.bodyLarge
+        style = MaterialTheme.typography.bodyLarge.copy(
+            fontWeight = FontWeight.SemiBold
+        )
     )
 }

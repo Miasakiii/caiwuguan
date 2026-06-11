@@ -29,11 +29,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -118,7 +118,7 @@ fun AiChatScreen(
                         viewModel.newConversation()
                         scope.launch { drawerState.close() }
                     }) {
-                        Icon(Icons.Default.Add, contentDescription = "新对话")
+                        Icon(Icons.Outlined.Add, contentDescription = "新对话")
                     }
                 }
 
@@ -166,12 +166,12 @@ fun AiChatScreen(
                     title = { Text("AI 助手") },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Default.History, contentDescription = "历史对话")
+                            Icon(Icons.Outlined.History, contentDescription = "历史对话")
                         }
                     },
                     actions = {
                         IconButton(onClick = { viewModel.newConversation() }) {
-                            Icon(Icons.Default.Add, contentDescription = "新对话")
+                            Icon(Icons.Outlined.Add, contentDescription = "新对话")
                         }
                     }
                 )
@@ -249,7 +249,7 @@ private fun EmptyChatState() {
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            imageVector = Icons.Default.AutoAwesome,
+            imageVector = Icons.Outlined.AutoAwesome,
             contentDescription = null,
             modifier = Modifier.size(64.dp),
             tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
@@ -285,7 +285,7 @@ private fun EmptyChatState() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(11.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
             ) {
                 Text(
@@ -439,7 +439,7 @@ private fun ChatInputBar(
                     )
                 },
                 maxLines = 4,
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(28.dp),
                 enabled = enabled
             )
 
@@ -460,7 +460,7 @@ private fun ChatInputBar(
                     )
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Send,
+                    imageVector = Icons.AutoMirrored.Outlined.Send,
                     contentDescription = "发送",
                     tint = if (enabled && inputText.isNotBlank()) {
                         MaterialTheme.colorScheme.onPrimary
@@ -515,7 +515,7 @@ private fun ConversationItem(
                 modifier = Modifier.size(32.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = Icons.Outlined.Delete,
                     contentDescription = "删除",
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(18.dp)

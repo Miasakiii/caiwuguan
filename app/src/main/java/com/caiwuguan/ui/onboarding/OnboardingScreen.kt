@@ -21,14 +21,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Power
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Power
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -152,7 +152,7 @@ private fun WelcomeStep() {
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            imageVector = Icons.Default.AutoAwesome,
+            imageVector = Icons.Outlined.AutoAwesome,
             contentDescription = null,
             modifier = Modifier.size(80.dp),
             tint = MaterialTheme.colorScheme.primary
@@ -163,7 +163,7 @@ private fun WelcomeStep() {
         Text(
             text = "欢迎使用财务官",
             style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.SemiBold
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -177,7 +177,7 @@ private fun WelcomeStep() {
         Spacer(modifier = Modifier.height(48.dp))
 
         FeatureItem(
-            icon = Icons.Default.Notifications,
+            icon = Icons.Outlined.Notifications,
             title = "自动记账",
             description = "监听支付通知，自动记录每一笔消费"
         )
@@ -185,7 +185,7 @@ private fun WelcomeStep() {
         Spacer(modifier = Modifier.height(16.dp))
 
         FeatureItem(
-            icon = Icons.Default.Security,
+            icon = Icons.Outlined.Security,
             title = "隐私本地",
             description = "所有数据存储在本地，不上传云端"
         )
@@ -193,7 +193,7 @@ private fun WelcomeStep() {
         Spacer(modifier = Modifier.height(16.dp))
 
         FeatureItem(
-            icon = Icons.Default.AutoAwesome,
+            icon = Icons.Outlined.AutoAwesome,
             title = "AI 分析",
             description = "智能分析消费习惯，提供个性化建议"
         )
@@ -216,7 +216,7 @@ private fun PermissionStep(
         Text(
             text = "权限设置",
             style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.SemiBold
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -276,7 +276,7 @@ private fun ManufacturerStep(
         Text(
             text = "厂商保活配置",
             style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.SemiBold
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -303,7 +303,7 @@ private fun ManufacturerStep(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.PhoneAndroid,
+                            imageVector = Icons.Outlined.PhoneAndroid,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -311,7 +311,7 @@ private fun ManufacturerStep(
                         Text(
                             text = "${getManufacturerName(manufacturer)} 保活设置",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
@@ -331,7 +331,7 @@ private fun ManufacturerStep(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Icon(Icons.Default.Power, contentDescription = null)
+                        Icon(Icons.Outlined.Power, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("一键跳转保活设置")
                     }
@@ -357,7 +357,7 @@ private fun ManufacturerStep(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.CheckCircle,
+                        imageVector = Icons.Outlined.CheckCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -393,7 +393,7 @@ private fun FeatureItem(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = description,
@@ -429,7 +429,7 @@ private fun PermissionCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = if (isGranted) Icons.Default.Check else Icons.Default.Warning,
+                imageVector = if (isGranted) Icons.Outlined.Check else Icons.Outlined.Warning,
                 contentDescription = null,
                 tint = if (isGranted) {
                     MaterialTheme.colorScheme.primary
@@ -446,7 +446,7 @@ private fun PermissionCard(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                     if (isRequired) {
                         Spacer(modifier = Modifier.width(8.dp))

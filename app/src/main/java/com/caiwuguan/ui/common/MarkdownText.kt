@@ -59,7 +59,7 @@ fun MarkdownText(
                     Text(
                         text = line.removePrefix("## "),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 
@@ -162,7 +162,7 @@ private fun parseInlineMarkdown(text: String): AnnotatedString {
                     }
                 }
                 boldMatch -> {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
                         append(earliest.groupValues[1])
                     }
                 }
