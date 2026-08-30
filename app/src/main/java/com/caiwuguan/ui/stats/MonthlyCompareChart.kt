@@ -24,24 +24,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.caiwuguan.domain.model.ChartMode
 import com.caiwuguan.domain.model.MonthlySummary
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottom
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStart
+import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
-import com.patrykandpatrick.vico.core.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.core.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.core.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
-import com.patrykandpatrick.vico.core.cartesian.layer.LineCartesianLayer
-import com.patrykandpatrick.vico.core.common.Fill
+import com.patrykandpatrick.vico.compose.common.Fill
 
 private val ExpenseGreen = Color(0xFF34C759)
 private val IncomeOrange = Color(0xFFFF9500)
@@ -58,7 +55,7 @@ fun MonthlyCompareChart(
 
     LaunchedEffect(summaries, mode) {
         modelProducer.runTransaction {
-            lineSeries {
+            lineModel {
                 when (mode) {
                     ChartMode.EXPENSE -> series(
                         x = summaries.map { it.month.toFloat() },
@@ -97,7 +94,7 @@ fun MonthlyCompareChart(
     val lineLayer = rememberLineCartesianLayer(
         lineProvider = LineCartesianLayer.LineProvider.series(
             lines = lineColors.map { color ->
-                LineCartesianLayer.rememberLine(LineCartesianLayer.LineFill.single(Fill(color.toArgb())))
+                LineCartesianLayer.rememberLine(LineCartesianLayer.LineFill.single(Fill(color)))
             }
         )
     )

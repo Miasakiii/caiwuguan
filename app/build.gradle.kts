@@ -9,7 +9,8 @@ plugins {
 
 android {
     namespace = "com.caiwuguan"
-    compileSdk = 35
+    compileSdk = 37
+    compileSdkMinor = 0
 
     defaultConfig {
         applicationId = "com.caiwuguan"
@@ -60,7 +61,7 @@ ksp {
 }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2025.04.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.06.00")
     implementation(composeBom)
 
     implementation("androidx.datastore:datastore-preferences:1.1.1")
@@ -82,8 +83,8 @@ dependencies {
     implementation("androidx.room:room-ktx:2.7.1")
     ksp("androidx.room:room-compiler:2.7.1")
 
-    implementation("com.google.dagger:hilt-android:2.55")
-    ksp("com.google.dagger:hilt-compiler:2.55")
+    implementation("com.google.dagger:hilt-android:2.57.2")
+    ksp("com.google.dagger:hilt-compiler:2.57.2")
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
 
     implementation("androidx.work:work-runtime-ktx:2.9.0")
@@ -99,9 +100,8 @@ dependencies {
 
     implementation("androidx.security:security-crypto-ktx:1.1.0-alpha06")
 
-    implementation("com.patrykandpatrick.vico:core:2.1.0")
-    implementation("com.patrykandpatrick.vico:compose:2.1.0")
-    implementation("com.patrykandpatrick.vico:compose-m3:2.1.0")
+    implementation("com.patrykandpatrick.vico:compose:3.2.3")
+    implementation("com.patrykandpatrick.vico:compose-m3:3.2.3")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

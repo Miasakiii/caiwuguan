@@ -1,6 +1,4 @@
 package com.caiwuguan.ui.stats
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,16 +20,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +32,13 @@ import com.caiwuguan.domain.model.CategoryStatWithComparison
 import com.caiwuguan.ui.common.AmountText
 import com.caiwuguan.ui.common.CategoryColors
 import com.caiwuguan.domain.model.BillType
+import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.pie.PieChart
+import com.patrykandpatrick.vico.compose.pie.PieChartHost
+import com.patrykandpatrick.vico.compose.pie.PieSize
+import com.patrykandpatrick.vico.compose.pie.data.PieChartModelProducer
+import com.patrykandpatrick.vico.compose.pie.data.pieSeries
+import com.patrykandpatrick.vico.compose.pie.rememberPieChart
 import kotlin.math.roundToInt
 @Composable
 fun CategoryReportCard(
@@ -87,40 +86,24 @@ fun CategoryReportCard(
                     .height(200.dp),
                 contentAlignment = Alignment.Center
             ) {
-                var animationPlayed by remember { mutableStateOf(false) }
-                val animatedProgress by animateFloatAsState(
-                    targetValue = if (animationPlayed) 1f else 0f,
-                    animationSpec = androidx.compose.animation.core.tween(
-                        durationMillis = 800,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing
-                    ),
-                    label = "chart_animation"
-                )
+                // Vico 环形图：自带入场动画、手势与提示
+                val modelProducer = remember { PieChartModelProducer() }
                 LaunchedEffect(stats) {
-                    animationPlayed = true
-                }
-                Canvas(modifier = Modifier.size(180.dp)) {
-                    val strokeWidth = 36f
-                    val radius = (size.minDimension - strokeWidth) / 2
-                    val total = totalAmount.toFloat()
-                    if (total <= 0f) return@Canvas
-                    var startAngle = -90f
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    stats.forEach { stat ->
-                        val sweepAngle = (stat.total.toFloat() / total) * 360f * animatedProgress
-                        val color = CategoryColors.getChartColor(stat.category)
-                        drawArc(
-                            color = color,
-                            startAngle = startAngle,
-                            sweepAngle = sweepAngle,
-                            useCenter = false,
-                            topLeft = Offset(center.x - radius, center.y - radius),
-                            size = Size(radius * 2, radius * 2),
-                            style = Stroke(width = strokeWidth)
-                        )
-                        startAngle += sweepAngle
+                    modelProducer.runTransaction {
+                        pieSeries { series(stats.map { it.total.toFloat() }) }
                     }
                 }
+                PieChartHost(
+                    chart = rememberPieChart(
+                        sliceProvider = PieChart.SliceProvider.series(
+                            stats.map { PieChart.Slice(fill = Fill(CategoryColors.getChartColor(it.category))) }
+                        ),
+                        innerSize = PieSize.Inner.fixed(120.dp),
+                        spacing = 2.dp,
+                    ),
+                    modelProducer = modelProducer,
+                    modifier = Modifier.size(180.dp),
+                )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "支出比例",
