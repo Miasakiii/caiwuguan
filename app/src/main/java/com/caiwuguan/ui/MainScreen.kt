@@ -4,10 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,15 +33,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +54,8 @@ import com.caiwuguan.ui.navigation.AppNavigation
 import com.caiwuguan.ui.navigation.NavRoutes
 import com.caiwuguan.ui.onboarding.OnboardingScreen
 import com.caiwuguan.ui.theme.AccentYellow
+import com.caiwuguan.ui.theme.TraceAmberContainer
+import com.caiwuguan.ui.theme.TraceAmberOnContainer
 
 data class BottomNavItem(
     val label: String,
@@ -132,28 +131,19 @@ private fun MainContent() {
         },
         floatingActionButton = {
             if (showBottomBar) {
-                // Trace 风格 FAB — 黄色背景 + 深色加号
-                Box(
+                // Trace 风格 FAB — 黄色背景 + 深色加号（真 FloatingActionButton：按钮语义 + 波纹反馈）
+                FloatingActionButton(
+                    onClick = { navController.navigate(NavRoutes.ADD_BILL) },
                     modifier = Modifier
                         .offset(y = (-28).dp)
-                        .size(52.dp)
-                        .shadow(
-                            elevation = 6.dp,
-                            shape = CircleShape,
-                            ambientColor = Color.Black.copy(alpha = 0.1f),
-                            spotColor = Color.Black.copy(alpha = 0.15f)
-                        )
-                        .clip(CircleShape)
-                        .background(AccentYellow)
-                        .clickable {
-                            navController.navigate(NavRoutes.ADD_BILL)
-                        },
-                    contentAlignment = Alignment.Center
+                        .size(52.dp),
+                    shape = CircleShape,
+                    containerColor = AccentYellow,
+                    contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
                 ) {
                     Icon(
                         Icons.Outlined.Add,
                         contentDescription = stringResource(R.string.fab_add_bill),
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -162,6 +152,7 @@ private fun MainContent() {
     ) { innerPadding ->
         AppNavigation(
             navController = navController,
+            topPadding = innerPadding.calculateTopPadding(),
             bottomPadding = innerPadding.calculateBottomPadding()
         )
     }
@@ -174,8 +165,14 @@ private fun IosTabItem(
     icon: ImageVector,
     label: String
 ) {
+    // 选中态：琥珀色胶囊底 + 深琥珀内容（#7A5800 on #FFF4CC ≈ 5.9:1，通过 WCAG AA）
+    val animatedContainer by animateColorAsState(
+        targetValue = if (selected) TraceAmberContainer else Color.Transparent,
+        animationSpec = spring(),
+        label = "tab_container"
+    )
     val animatedColor by animateColorAsState(
-        targetValue = if (selected) AccentYellow else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (selected) TraceAmberOnContainer else UnselectedTabGray,
         animationSpec = spring(),
         label = "tab_color"
     )
@@ -188,12 +185,14 @@ private fun IosTabItem(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) { onClick() }
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(9999.dp))
+            .background(animatedContainer)
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.Tab
+            )
+            .padding(horizontal = 14.dp, vertical = 6.dp)
     ) {
         Icon(
             imageVector = icon,
@@ -211,3 +210,6 @@ private fun IosTabItem(
         )
     }
 }
+
+// 未选中态：比 onSurfaceVariant 略深，确保 10sp 标签对比度 ≥ 4.5:1（≈4.9:1）
+private val UnselectedTabGray = Color(0xFF707074)

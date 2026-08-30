@@ -1,5 +1,4 @@
 package com.caiwuguan.ui.stats
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,7 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -21,7 +19,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.caiwuguan.domain.model.MonthlySummary
-
 @Composable
 fun MonthlyReportTable(
     summaries: List<MonthlySummary>,
@@ -31,7 +28,7 @@ fun MonthlyReportTable(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -46,14 +43,12 @@ fun MonthlyReportTable(
                 TableHeaderText("支出", Modifier.weight(1.2f))
                 TableHeaderText("结余", Modifier.weight(1.2f))
             }
-
             Spacer(Modifier.height(8.dp))
             HorizontalDivider(
                 thickness = 0.5.dp,
                 color = MaterialTheme.colorScheme.outlineVariant
             )
             Spacer(Modifier.height(8.dp))
-
             // 数据行（倒序显示，最近月份在前）
             summaries.sortedByDescending { it.month }.forEach { summary ->
                 Row(
@@ -73,19 +68,16 @@ fun MonthlyReportTable(
                     )
                 }
             }
-
             Spacer(Modifier.height(8.dp))
             HorizontalDivider(
                 thickness = 0.5.dp,
                 color = MaterialTheme.colorScheme.outlineVariant
             )
             Spacer(Modifier.height(8.dp))
-
             // 平均行
             val avgIncome = if (summaries.isNotEmpty()) summaries.sumOf { it.income } / summaries.size else 0L
             val avgExpense = if (summaries.isNotEmpty()) summaries.sumOf { it.expense } / summaries.size else 0L
             val avgBalance = if (summaries.isNotEmpty()) summaries.sumOf { it.balance } / summaries.size else 0L
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -104,7 +96,6 @@ fun MonthlyReportTable(
         }
     }
 }
-
 @Composable
 private fun TableHeaderText(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -115,7 +106,6 @@ private fun TableHeaderText(text: String, modifier: Modifier = Modifier) {
         modifier = modifier
     )
 }
-
 @Composable
 private fun TableCellText(
     text: String,
@@ -141,7 +131,6 @@ private fun TableCellText(
         modifier = modifier
     )
 }
-
 private fun formatAmount(amount: Long): String {
     return "¥%.2f".format(amount / 100.0)
 }

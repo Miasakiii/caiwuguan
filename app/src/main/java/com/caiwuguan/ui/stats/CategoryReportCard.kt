@@ -1,5 +1,4 @@
 package com.caiwuguan.ui.stats
-
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.TrendingDown
 import androidx.compose.material.icons.outlined.TrendingUp
@@ -43,7 +41,6 @@ import com.caiwuguan.ui.common.AmountText
 import com.caiwuguan.ui.common.CategoryColors
 import com.caiwuguan.domain.model.BillType
 import kotlin.math.roundToInt
-
 @Composable
 fun CategoryReportCard(
     stats: List<CategoryStatWithComparison>,
@@ -54,7 +51,7 @@ fun CategoryReportCard(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -73,14 +70,12 @@ fun CategoryReportCard(
         }
         return
     }
-
     val totalAmount = stats.sumOf { it.total }
-
     Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -101,20 +96,16 @@ fun CategoryReportCard(
                     ),
                     label = "chart_animation"
                 )
-
                 LaunchedEffect(stats) {
                     animationPlayed = true
                 }
-
                 Canvas(modifier = Modifier.size(180.dp)) {
                     val strokeWidth = 36f
                     val radius = (size.minDimension - strokeWidth) / 2
                     val total = totalAmount.toFloat()
                     if (total <= 0f) return@Canvas
-
                     var startAngle = -90f
                     val center = Offset(size.width / 2f, size.height / 2f)
-
                     stats.forEach { stat ->
                         val sweepAngle = (stat.total.toFloat() / total) * 360f * animatedProgress
                         val color = CategoryColors.getChartColor(stat.category)
@@ -130,7 +121,6 @@ fun CategoryReportCard(
                         startAngle += sweepAngle
                     }
                 }
-
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "支出比例",
@@ -140,9 +130,7 @@ fun CategoryReportCard(
                     AmountText(totalAmount, BillType.EXPENSE)
                 }
             }
-
             Spacer(Modifier.height(12.dp))
-
             // 分类列表
             stats.forEachIndexed { index, stat ->
                 CategoryReportItem(stat)
@@ -157,7 +145,6 @@ fun CategoryReportCard(
         }
     }
 }
-
 @Composable
 private fun CategoryReportItem(stat: CategoryStatWithComparison) {
     Row(
@@ -174,7 +161,6 @@ private fun CategoryReportItem(stat: CategoryStatWithComparison) {
             modifier = Modifier.size(22.dp)
         )
         Spacer(Modifier.width(12.dp))
-
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -188,7 +174,6 @@ private fun CategoryReportItem(stat: CategoryStatWithComparison) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-
             // 环比变化
             val hasPrevious = stat.previousTotal > 0
             if (hasPrevious) {
@@ -198,7 +183,6 @@ private fun CategoryReportItem(stat: CategoryStatWithComparison) {
                     val rateStr = "${(rate * 100).roundToInt()}%"
                     if (rate > 0) "+$rateStr" else rateStr
                 } ?: "新增"
-
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = if (isIncrease) Icons.Outlined.TrendingUp else Icons.Outlined.TrendingDown,
@@ -221,7 +205,6 @@ private fun CategoryReportItem(stat: CategoryStatWithComparison) {
                 )
             }
         }
-
         // 金额
         Column(horizontalAlignment = Alignment.End) {
             AmountText(stat.total, BillType.EXPENSE)

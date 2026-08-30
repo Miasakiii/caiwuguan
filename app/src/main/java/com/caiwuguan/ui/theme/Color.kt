@@ -12,31 +12,25 @@ import androidx.compose.ui.graphics.Color
 
 // ===== Brand / Accent =====
 val ActionBlue = Color(0xFF007AFF)             // iOS 蓝，交互主色
-val ActionBlueFocus = Color(0xFF0071E3)
 val ActionBlueOnDark = Color(0xFF2997FF)
 
 // ===== Trace Accent =====
 val TraceAmber = Color(0xFFFFB800)             // Trace 标志性琥珀黄
-val TraceAmberContainer = Color(0xFFFFF4CC)    // 琥珀黄浅底
-val TraceAmberOnContainer = Color(0xFF7A5800)
+val TraceAmberContainer = Color(0xFFFFF4CC)    // 琥珀黄浅底（选中态胶囊底）
+val TraceAmberOnContainer = Color(0xFF7A5800)  // 琥珀底上的深色内容
 
 // ===== Light Surface =====
 val CanvasWhite = Color(0xFFFFFFFF)            // 主画布
 val CanvasParchment = Color(0xFFF2F2F7)        // iOS 系统灰背景（页面底色）
-val SurfacePearl = Color(0xFFFAFAFC)
-val SurfaceChipTranslucent = Color(0xFFD2D2D7)
 
 // ===== Dark Surface =====
 val SurfaceBlack = Color(0xFF000000)
 val SurfaceTileDark1 = Color(0xFF1C1C1E)       // Trace 黑色卡片底色
 val SurfaceTileDark2 = Color(0xFF2C2C2E)
-val SurfaceTileDark3 = Color(0xFF3A3A3C)
 
 // ===== Ink / Text =====
 val Ink = Color(0xFF1C1C1E)                    // 近黑正文
-val InkMuted80 = Color(0xFF3A3A3C)
 val InkMuted48 = Color(0xFF8E8E93)             // 次级文本
-val BodyMuted = Color(0xFFAEAEB2)              // 深色上次级文本
 
 // ===== Hairline / Divider =====
 val Hairline = Color(0xFFE5E5EA)               // iOS separator
@@ -44,10 +38,8 @@ val DividerSoft = Color(0xFFF2F2F7)
 
 // ===== Semantic / Accounting =====
 val IncomeGreen = Color(0xFF34C759)            // iOS 绿
-val IncomeGreenBright = Color(0xFF30D158)
 val IncomeGreenContainer = Color(0xFFE8F8ED)
 val ExpenseRed = Color(0xFFFF3B30)             // iOS 红
-val ExpenseRedBright = Color(0xFFFF453A)
 val ExpenseRedContainer = Color(0xFFFDE8E8)
 
 // 分类色（Trace 风格，明亮饱和）
@@ -107,7 +99,7 @@ val DarkOnTertiary = Color(0xFFFFFFFF)
 val DarkTertiaryContainer = Color(0xFF3D3BB0)
 val DarkOnTertiaryContainer = Color(0xFFE8E7FF)
 
-val DarkError = ExpenseRedBright
+val DarkError = Color(0xFFFF453A)   // iOS 亮红（深色模式用亮色调）
 val DarkOnError = Color(0xFFFFFFFF)
 val DarkErrorContainer = Color(0xFF6E0000)
 val DarkOnErrorContainer = Color(0xFFFFDAD4)
@@ -122,11 +114,7 @@ val DarkOutline = Color(0xFF48484A)
 val DarkOutlineVariant = Color(0xFF38383A)
 
 // ===== Trace 专用组件色 =====
-@Deprecated("Use ActionBlue", ReplaceWith("ActionBlue"))
-val Seed = ActionBlue
 val AccentYellow = TraceAmber
-val AccentYellowContainer = TraceAmberContainer
-val OnAccentYellowContainer = TraceAmberOnContainer
 val IncomeGreenLight = IncomeGreenContainer
 val IncomeGreenDark = IncomeGreen
 val ExpenseRedLight = ExpenseRedContainer

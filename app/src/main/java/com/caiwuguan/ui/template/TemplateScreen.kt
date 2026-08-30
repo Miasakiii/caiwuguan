@@ -43,6 +43,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.caiwuguan.domain.model.BillTemplate
 import com.caiwuguan.domain.model.BillType
 import com.caiwuguan.domain.model.Category
+import com.caiwuguan.util.toCategoryOrDefault
 import com.caiwuguan.ui.common.AmountText
 import com.caiwuguan.ui.common.CategoryIcon
 import com.caiwuguan.ui.common.EmptyState
@@ -131,11 +132,7 @@ private fun TemplateCard(
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val category = try {
-        Category.valueOf(template.category)
-    } catch (_: Exception) {
-        Category.OTHER
-    }
+    val category = template.category.toCategoryOrDefault()
     val billType = if (template.isExpense) BillType.EXPENSE else BillType.INCOME
 
     Card(

@@ -50,6 +50,15 @@ class BillListViewModel @Inject constructor(
         loadMonth()
     }
 
+    /** 相对当前月份偏移 [delta] 个月（手势切月用），自动跨年 */
+    fun shiftMonth(delta: Int) {
+        if (delta == 0) return
+        val totalMonths = _currentYear.value * 12 + _currentMonth.value - 1 + delta
+        _currentYear.value = totalMonths / 12
+        _currentMonth.value = totalMonths % 12 + 1
+        loadMonth()
+    }
+
     fun deleteBill(bill: Bill) {
         viewModelScope.launch {
             _lastDeletedBill.value = bill

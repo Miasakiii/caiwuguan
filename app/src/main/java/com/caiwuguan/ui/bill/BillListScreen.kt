@@ -2,6 +2,7 @@ package com.caiwuguan.ui.bill
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,9 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
@@ -46,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +61,9 @@ import com.caiwuguan.R
 import com.caiwuguan.domain.model.Bill
 import com.caiwuguan.ui.common.BillCard
 import com.caiwuguan.ui.common.EmptyState
+import com.caiwuguan.ui.common.ScreenScaffold
+import com.caiwuguan.ui.common.ScreenTitle
+import com.caiwuguan.ui.common.screenHeader
 import com.caiwuguan.ui.navigation.NavRoutes
 import com.caiwuguan.ui.theme.ExpenseRed
 import java.text.SimpleDateFormat
@@ -70,6 +74,7 @@ import java.util.Locale
 @Composable
 fun BillListScreen(
     navController: NavHostController,
+    topPadding: Dp = 0.dp,
     bottomPadding: Dp = 0.dp,
     viewModel: BillListViewModel = hiltViewModel()
 ) {
@@ -80,6 +85,11 @@ fun BillListScreen(
     var billToDelete by remember { mutableStateOf<Bill?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val hapticFeedback = LocalHapticFeedback.current
+
+    // 手势切月：横向滑动阈值
+    val density = LocalDensity.current
+    val swipeThreshold = with(density) { 80.dp.toPx() }
+    var dragTotal by remember { mutableStateOf(0f) }
 
     LaunchedEffect(lastDeletedBill) {
         lastDeletedBill?.let { bill ->
@@ -123,27 +133,31 @@ fun BillListScreen(
             SnackbarHost(hostState = snackbarHostState)
         }
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = bottomPadding),
-            verticalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            item { Spacer(Modifier.height(56.dp)) }
-
+        ScreenScaffold(topPadding = topPadding, bottomPadding = bottomPadding) {
             // 页面标题 + 月份切换
-            item {
-                Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-                    Text(
-                        text = stringResource(R.string.nav_bills),
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+            screenHeader {
+                ScreenTitle(text = stringResource(R.string.nav_bills))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // 月份切换区：支持左右滑动手势切月（不干扰列表内左滑删除）
+                    Box(
+                        modifier = Modifier.pointerInput(Unit) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { dragTotal = 0f },
+                                onHorizontalDrag = { _, dragAmount -> dragTotal += dragAmount },
+                                onDragEnd = {
+                                    when {
+                                        dragTotal < -swipeThreshold -> viewModel.nextMonth()
+                                        dragTotal > swipeThreshold -> viewModel.previousMonth()
+                                    }
+                                    dragTotal = 0f
+                                },
+                                onDragCancel = { dragTotal = 0f }
+                            )
+                        }
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { viewModel.previousMonth() }) {
@@ -166,13 +180,13 @@ fun BillListScreen(
                                 )
                             }
                         }
-                        IconButton(onClick = { navController.navigate(NavRoutes.SEARCH) }) {
-                            Icon(
-                                Icons.Outlined.Search,
-                                contentDescription = "搜索",
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                    }
+                    IconButton(onClick = { navController.navigate(NavRoutes.SEARCH) }) {
+                        Icon(
+                            Icons.Outlined.Search,
+                            contentDescription = "搜索",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -180,7 +194,11 @@ fun BillListScreen(
 
             if (bills.isEmpty()) {
                 item {
-                    EmptyState(message = stringResource(R.string.empty_month_bills))
+                    EmptyState(
+                        message = stringResource(R.string.empty_month_bills),
+                        actionLabel = "记一笔",
+                        onActionClick = { navController.navigate(NavRoutes.ADD_BILL) }
+                    )
                 }
             } else {
                 val groupedBills = bills.groupBy { bill ->
@@ -209,9 +227,10 @@ fun BillListScreen(
                     item {
                         Card(
                             modifier = Modifier
+                                .animateItem()
                                 .fillMaxWidth()
                                 .padding(horizontal = 24.dp),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = MaterialTheme.shapes.large,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
@@ -233,7 +252,7 @@ fun BillListScreen(
                                                     .fillMaxSize()
                                                     .background(
                                                         ExpenseRed,
-                                                        RoundedCornerShape(18.dp)
+                                                        MaterialTheme.shapes.large
                                                     )
                                                     .padding(horizontal = 24.dp),
                                                 contentAlignment = Alignment.CenterEnd

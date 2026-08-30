@@ -1,5 +1,4 @@
 package com.caiwuguan.ui.bill
-
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -78,7 +76,6 @@ import com.caiwuguan.ui.common.CategoryIcon
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddBillScreen(
@@ -98,20 +95,16 @@ fun AddBillScreen(
     val nlError by viewModel.nlError.collectAsState()
     val hapticFeedback = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
-
     var showDatePicker by remember { mutableStateOf(false) }
-
     LaunchedEffect(saved) {
         if (saved) navController.popBackStack()
     }
-
     LaunchedEffect(nlError) {
         nlError?.let {
             snackbarHostState.showSnackbar(it)
             viewModel.clearNlError()
         }
     }
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -163,7 +156,7 @@ fun AddBillScreen(
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         enabled = !nlParsing,
-                        shape = RoundedCornerShape(11.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = MaterialTheme.colorScheme.primary,
                             unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
@@ -189,16 +182,13 @@ fun AddBillScreen(
                 }
                 Spacer(Modifier.height(16.dp))
             }
-
             // 收入/支出 — iOS SegmentedControl 风格
             IosSegmentedControl(
                 selectedType = type,
                 onTypeSelected = { viewModel.toggleType() },
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
-
             Spacer(Modifier.height(20.dp))
-
             // 金额输入 — iOS 风格大号输入
             CardSection {
                 Row(
@@ -236,9 +226,7 @@ fun AddBillScreen(
                     )
                 }
             }
-
             Spacer(Modifier.height(24.dp))
-
             // 分类选择
             Text(
                 text = "分类".uppercase(),
@@ -267,9 +255,7 @@ fun AddBillScreen(
                     }
                 }
             }
-
             Spacer(Modifier.height(24.dp))
-
             // 详细信息 — iOS grouped list
             CardSection {
                 // 商户名
@@ -357,9 +343,7 @@ fun AddBillScreen(
                     )
                 }
             }
-
             Spacer(Modifier.height(32.dp))
-
             // 保存按钮 — iOS 风格全宽蓝色按钮
             Button(
                 onClick = {
@@ -371,7 +355,7 @@ fun AddBillScreen(
                     .padding(horizontal = 20.dp)
                     .height(50.dp),
                 enabled = amount.isNotBlank(),
-                shape = RoundedCornerShape(11.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = Color.White,
@@ -385,11 +369,9 @@ fun AddBillScreen(
                     fontWeight = FontWeight.SemiBold
                 )
             }
-
             Spacer(Modifier.height(32.dp))
         }
     }
-
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState(initialSelectedDateMillis = timestamp)
         DatePickerDialog(
@@ -407,7 +389,6 @@ fun AddBillScreen(
             DatePicker(state = datePickerState)
         }
     }
-
     nlResult?.let { result ->
         NlBillConfirmDialog(
             billData = result,
@@ -416,9 +397,7 @@ fun AddBillScreen(
         )
     }
 }
-
 // ===== iOS 风格组件 =====
-
 @Composable
 private fun IosSegmentedControl(
     selectedType: BillType,
@@ -429,17 +408,16 @@ private fun IosSegmentedControl(
         modifier = modifier
             .fillMaxWidth()
             .height(36.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(2.dp)
     ) {
         val isExpense = selectedType == BillType.EXPENSE
-
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxSize()
-                .clip(RoundedCornerShape(5.dp))
+                .clip(MaterialTheme.shapes.extraSmall)
                 .background(
                     if (isExpense) MaterialTheme.colorScheme.surface else Color.Transparent
                 )
@@ -460,7 +438,7 @@ private fun IosSegmentedControl(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxSize()
-                .clip(RoundedCornerShape(5.dp))
+                .clip(MaterialTheme.shapes.extraSmall)
                 .background(
                     if (!isExpense) MaterialTheme.colorScheme.surface else Color.Transparent
                 )
@@ -479,14 +457,13 @@ private fun IosSegmentedControl(
         }
     }
 }
-
 @Composable
 private fun CardSection(content: @Composable () -> Unit) {
     androidx.compose.material3.Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(11.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = androidx.compose.material3.CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -495,7 +472,6 @@ private fun CardSection(content: @Composable () -> Unit) {
         content()
     }
 }
-
 @Composable
 private fun CategoryGridItem(
     category: Category,
@@ -507,12 +483,11 @@ private fun CategoryGridItem(
         animationSpec = spring(),
         label = "category_border"
     )
-
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(60.dp)
-            .clip(RoundedCornerShape(11.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(
                 if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
                 else Color.Transparent
@@ -520,7 +495,7 @@ private fun CategoryGridItem(
             .border(
                 width = if (isSelected) 1.5.dp else 0.5.dp,
                 color = animatedColor,
-                shape = RoundedCornerShape(11.dp)
+                shape = MaterialTheme.shapes.medium
             )
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 4.dp)

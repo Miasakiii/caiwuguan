@@ -55,6 +55,7 @@ import com.caiwuguan.util.PhoneManufacturer
 @Composable
 fun SettingsScreen(
     navController: NavHostController,
+    topPadding: Dp = 0.dp,
     bottomPadding: Dp = 0.dp,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -67,18 +68,16 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(top = topPadding)
             .padding(bottom = bottomPadding)
             .verticalScroll(rememberScrollState())
     ) {
-        // 顶部间距
-        Spacer(Modifier.height(48.dp))
-
         // 个人头像卡片
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(18.dp),
+                .padding(horizontal = 24.dp),
+            shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -130,7 +129,7 @@ fun SettingsScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             StatsSummaryItem(
@@ -260,7 +259,7 @@ private fun SettingsSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -282,8 +281,8 @@ private fun SettingsSection(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(18.dp),
+                .padding(horizontal = 24.dp),
+            shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -365,7 +364,7 @@ private fun StatsSummaryItem(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {

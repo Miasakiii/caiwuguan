@@ -8,6 +8,7 @@ import com.caiwuguan.domain.model.BillType
 import com.caiwuguan.domain.model.Category
 import com.caiwuguan.domain.model.PaymentSource
 import com.caiwuguan.domain.repository.BillRepository
+import com.caiwuguan.util.toCategoryOrDefault
 import com.caiwuguan.domain.repository.BillTemplateRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,11 +33,7 @@ class TemplateViewModel @Inject constructor(
 
     fun useTemplate(template: BillTemplate) {
         viewModelScope.launch {
-            val category = try {
-                Category.valueOf(template.category)
-            } catch (_: Exception) {
-                Category.OTHER
-            }
+            val category = template.category.toCategoryOrDefault()
             val bill = Bill(
                 amount = template.amount,
                 type = if (template.isExpense) BillType.EXPENSE else BillType.INCOME,

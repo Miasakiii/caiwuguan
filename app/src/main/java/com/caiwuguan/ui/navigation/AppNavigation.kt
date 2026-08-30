@@ -1,5 +1,10 @@
 package com.caiwuguan.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -27,13 +32,37 @@ import com.caiwuguan.ui.template.TemplateEditScreen
 import com.caiwuguan.ui.template.TemplateScreen
 
 @Composable
-fun AppNavigation(navController: NavHostController, bottomPadding: Dp = 0.dp) {
-    NavHost(navController = navController, startDestination = NavRoutes.HOME) {
+fun AppNavigation(
+    navController: NavHostController,
+    topPadding: Dp = 0.dp,
+    bottomPadding: Dp = 0.dp
+) {
+    NavHost(
+        navController = navController,
+        startDestination = NavRoutes.HOME,
+        // 页面过渡：淡入 + 轻微横向滑动（16 分之一屏），返回反向
+        enterTransition = {
+            fadeIn(animationSpec = tween(220)) +
+                slideInHorizontally(animationSpec = tween(220)) { it / 16 }
+        },
+        exitTransition = {
+            fadeOut(animationSpec = tween(160)) +
+                slideOutHorizontally(animationSpec = tween(160)) { -it / 16 }
+        },
+        popEnterTransition = {
+            fadeIn(animationSpec = tween(220)) +
+                slideInHorizontally(animationSpec = tween(220)) { -it / 16 }
+        },
+        popExitTransition = {
+            fadeOut(animationSpec = tween(160)) +
+                slideOutHorizontally(animationSpec = tween(160)) { it / 16 }
+        }
+    ) {
         composable(NavRoutes.HOME) {
-            HomeScreen(navController, bottomPadding)
+            HomeScreen(navController, topPadding, bottomPadding)
         }
         composable(NavRoutes.BILL_LIST) {
-            BillListScreen(navController, bottomPadding)
+            BillListScreen(navController, topPadding, bottomPadding)
         }
         composable(NavRoutes.ADD_BILL) {
             AddBillScreen(navController)
@@ -46,10 +75,10 @@ fun AppNavigation(navController: NavHostController, bottomPadding: Dp = 0.dp) {
             BillEditScreen(navController, billId)
         }
         composable(NavRoutes.STATS) {
-            StatsScreen(navController, bottomPadding)
+            StatsScreen(navController, topPadding, bottomPadding)
         }
         composable(NavRoutes.SETTINGS) {
-            SettingsScreen(navController, bottomPadding)
+            SettingsScreen(navController, topPadding, bottomPadding)
         }
         composable(NavRoutes.BUDGET) {
             BudgetScreen(bottomPadding)

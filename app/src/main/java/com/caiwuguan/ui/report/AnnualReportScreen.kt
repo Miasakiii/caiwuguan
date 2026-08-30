@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.caiwuguan.domain.model.Category
+import com.caiwuguan.util.toCategoryOrDefault
+import com.caiwuguan.util.toCategoryOrNull
 import com.caiwuguan.ui.common.CategoryColors
 
 @Composable
@@ -350,7 +352,7 @@ private fun CategoryBreakdownCard(state: AnnualReportState) {
 
                 // 分类列表
                 state.categoryBreakdown.take(5).forEach { stat ->
-                    val category = try { Category.valueOf(stat.category) } catch (_: Exception) { Category.OTHER }
+                    val category = stat.category.toCategoryOrDefault()
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -477,10 +479,6 @@ private fun AiCommentCard(state: AnnualReportState) {
 }
 
 private fun getCategoryColor(categoryName: String): Color {
-    return try {
-        val category = Category.valueOf(categoryName)
-        CategoryColors.getChartColor(category)
-    } catch (_: Exception) {
-        Color(0xFF9E9E9E)
-    }
+    val category = categoryName.toCategoryOrNull() ?: return Color(0xFF9E9E9E)
+    return CategoryColors.getChartColor(category)
 }

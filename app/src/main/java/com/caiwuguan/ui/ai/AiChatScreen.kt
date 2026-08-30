@@ -285,7 +285,7 @@ private fun EmptyChatState() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp),
-                shape = RoundedCornerShape(11.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
             ) {
                 Text(
@@ -439,7 +439,7 @@ private fun ChatInputBar(
                     )
                 },
                 maxLines = 4,
-                shape = RoundedCornerShape(28.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 enabled = enabled
             )
 
@@ -486,7 +486,7 @@ private fun ConversationItem(
             .fillMaxWidth()
             .padding(vertical = 2.dp)
             .clickable { onClick() },
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surface
     ) {
         Row(

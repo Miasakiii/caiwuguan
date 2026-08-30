@@ -1,11 +1,17 @@
 package com.caiwuguan.ui.common
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,7 +30,7 @@ fun SummaryMiniCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -38,13 +44,23 @@ fun SummaryMiniCard(
                 color = textColor.copy(alpha = 0.7f),
                 letterSpacing = 0.2.sp
             )
-            Text(
-                text = "¥${String.format("%.2f", amount / 100.0)}",
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = textColor,
-                letterSpacing = (-0.2).sp
-            )
+            // 金额数字滚动动画（与首页 hero 卡一致）
+            AnimatedContent(
+                targetState = amount,
+                transitionSpec = {
+                    (slideInVertically(initialOffsetY = { it / 3 }) + fadeIn())
+                        .togetherWith(slideOutVertically(targetOffsetY = { -it / 3 }) + fadeOut())
+                },
+                label = "mini_amount"
+            ) { value ->
+                Text(
+                    text = "¥${String.format("%.2f", value / 100.0)}",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = textColor,
+                    letterSpacing = (-0.2).sp
+                )
+            }
         }
     }
 }

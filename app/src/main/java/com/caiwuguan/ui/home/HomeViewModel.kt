@@ -22,7 +22,8 @@ class HomeViewModel @Inject constructor(
     private val repository: BillRepository
 ) : ViewModel() {
 
-    private val _timeRange = MutableStateFlow(TimeRange.MONTH)
+    // 首页聚焦「今天」：默认 DAY，日/月/年切换已移至统计页
+    private val _timeRange = MutableStateFlow(TimeRange.DAY)
     val timeRange: StateFlow<TimeRange> = _timeRange.asStateFlow()
 
     private val _periodExpense = MutableStateFlow(0L)
@@ -31,6 +32,13 @@ class HomeViewModel @Inject constructor(
     private val _periodIncome = MutableStateFlow(0L)
     val periodIncome: StateFlow<Long> = _periodIncome.asStateFlow()
 
+    // 本月汇总（首页 hero 卡内的次要信息）
+    private val _monthExpense = MutableStateFlow(0L)
+    val monthExpense: StateFlow<Long> = _monthExpense.asStateFlow()
+
+    private val _monthIncome = MutableStateFlow(0L)
+    val monthIncome: StateFlow<Long> = _monthIncome.asStateFlow()
+
     private val _recentBills = MutableStateFlow<List<Bill>>(emptyList())
     val recentBills: StateFlow<List<Bill>> = _recentBills.asStateFlow()
 
@@ -38,9 +46,24 @@ class HomeViewModel @Inject constructor(
 
     init {
         loadData()
+        loadMonthData()
         viewModelScope.launch {
             repository.getRecentBills().collect {
                 _recentBills.value = it
+            }
+        }
+    }
+
+    private fun loadMonthData() {
+        val (start, end) = getDateRange(TimeRange.MONTH)
+        viewModelScope.launch {
+            repository.getTotalExpense(start, end).collect {
+                _monthExpense.value = it
+            }
+        }
+        viewModelScope.launch {
+            repository.getTotalIncome(start, end).collect {
+                _monthIncome.value = it
             }
         }
     }

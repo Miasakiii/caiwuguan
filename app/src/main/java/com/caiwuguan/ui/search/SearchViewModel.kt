@@ -6,6 +6,9 @@ import com.caiwuguan.data.db.dao.BillDao
 import com.caiwuguan.domain.model.Bill
 import com.caiwuguan.domain.model.BillType
 import com.caiwuguan.domain.model.Category
+import com.caiwuguan.util.toBillTypeOrDefault
+import com.caiwuguan.util.toCategoryOrDefault
+import com.caiwuguan.util.toPaymentSourceOrDefault
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,11 +72,11 @@ class SearchViewModel @Inject constructor(
                         Bill(
                             id = entity.id,
                             amount = entity.amount,
-                            type = BillType.valueOf(entity.type),
-                            category = Category.valueOf(entity.category),
+                            type = entity.type.toBillTypeOrDefault(),
+                            category = entity.category.toCategoryOrDefault(),
                             merchant = entity.merchant,
                             description = entity.description,
-                            source = com.caiwuguan.domain.model.PaymentSource.valueOf(entity.source),
+                            source = entity.source.toPaymentSourceOrDefault(),
                             transactionId = entity.transactionId,
                             notificationText = entity.notificationText,
                             isAutoRecorded = entity.isAutoRecorded,
