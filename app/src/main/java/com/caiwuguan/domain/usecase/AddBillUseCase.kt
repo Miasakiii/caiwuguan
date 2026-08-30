@@ -1,7 +1,6 @@
 package com.caiwuguan.domain.usecase
 
 import com.caiwuguan.ai.AiHelper
-import com.caiwuguan.data.parser.CategoryClassifier
 import com.caiwuguan.data.parser.ParseResult
 import com.caiwuguan.domain.model.Bill
 import com.caiwuguan.domain.model.BillType
@@ -9,6 +8,7 @@ import com.caiwuguan.domain.model.Category
 import com.caiwuguan.domain.model.Deduplicator
 import com.caiwuguan.domain.model.DuplicateCheckResult
 import com.caiwuguan.domain.model.MerchantCategory
+import com.caiwuguan.domain.model.PaymentSource
 import com.caiwuguan.domain.repository.BillRepository
 import com.caiwuguan.domain.repository.MerchantCategoryRepository
 import javax.inject.Inject
@@ -18,7 +18,6 @@ import javax.inject.Singleton
 class AddBillUseCase @Inject constructor(
     private val billRepository: BillRepository,
     private val merchantCategoryRepository: MerchantCategoryRepository,
-    private val categoryClassifier: CategoryClassifier,
     private val aiHelper: AiHelper,
     private val deduplicator: Deduplicator
 ) {
@@ -42,7 +41,7 @@ class AddBillUseCase @Inject constructor(
         val suggestedCategory = if (merchant.isNotBlank()) {
             val existing = merchantCategoryRepository.getFavoriteCategory(merchant)
             if (existing != null) {
-                Category.valueOf(existing)
+                Category.entries.find { it.name == existing } ?: Category.OTHER
             } else {
                 val cat = aiHelper.suggestCategory(merchant)
                 merchantCategoryRepository.insert(
@@ -81,7 +80,7 @@ class AddBillUseCase @Inject constructor(
         category: Category,
         merchant: String,
         description: String,
-        source: com.caiwuguan.domain.model.PaymentSource
+        source: PaymentSource
     ): AddBillResult {
         val bill = Bill(
             amount = amount,

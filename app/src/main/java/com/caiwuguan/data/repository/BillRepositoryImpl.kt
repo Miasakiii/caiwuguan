@@ -8,6 +8,7 @@ import com.caiwuguan.domain.model.Category
 import com.caiwuguan.domain.model.PaymentSource
 import com.caiwuguan.domain.repository.BillRepository
 import com.caiwuguan.domain.repository.MonthlyBreakdownResult
+import com.caiwuguan.util.toBillTypeOrDefault
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -82,7 +83,7 @@ class BillRepositoryImpl @Inject constructor(
     private fun BillEntity.toDomain() = Bill(
         id = id,
         amount = amount,
-        type = BillType.valueOf(type),
+        type = type.toBillTypeOrDefault(),
         category = Category.entries.find { it.name == category } ?: Category.OTHER,
         merchant = merchant,
         description = description,

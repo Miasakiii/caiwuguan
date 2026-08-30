@@ -17,19 +17,22 @@ class Converters {
     fun fromCategory(value: Category): String = value.name
 
     @TypeConverter
-    fun toCategory(value: String): Category = Category.valueOf(value)
+    fun toCategory(value: String): Category =
+        Category.entries.find { it.name == value } ?: Category.OTHER
 
     @TypeConverter
     fun fromBillType(value: BillType): String = value.name
 
     @TypeConverter
-    fun toBillType(value: String): BillType = BillType.valueOf(value)
+    fun toBillType(value: String): BillType =
+        BillType.entries.find { it.name == value } ?: BillType.EXPENSE
 
     @TypeConverter
     fun fromPaymentSource(value: PaymentSource): String = value.name
 
     @TypeConverter
-    fun toPaymentSource(value: String): PaymentSource = PaymentSource.valueOf(value)
+    fun toPaymentSource(value: String): PaymentSource =
+        PaymentSource.entries.find { it.name == value } ?: PaymentSource.OTHER
 
     @TypeConverter
     fun fromCategoryMap(map: Map<Category, Long>): String = gson.toJson(map)

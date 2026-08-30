@@ -4,6 +4,7 @@ import com.caiwuguan.data.db.dao.BudgetDao
 import com.caiwuguan.data.db.entity.BudgetEntity
 import com.caiwuguan.domain.model.Budget
 import com.caiwuguan.domain.repository.BudgetRepository
+import com.caiwuguan.util.toCategoryOrDefault
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -31,7 +32,7 @@ class BudgetRepositoryImpl @Inject constructor(
 
     private fun BudgetEntity.toDomain() = Budget(
         id = id,
-        category = com.caiwuguan.domain.model.Category.valueOf(category),
+        category = category.toCategoryOrDefault(),
         amount = amount,
         period = period,
         year = year,

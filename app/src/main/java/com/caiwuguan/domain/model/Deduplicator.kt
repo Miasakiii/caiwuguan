@@ -1,5 +1,6 @@
 package com.caiwuguan.domain.model
 
+import com.caiwuguan.domain.repository.DeduplicationRepository
 import java.util.Calendar
 import javax.inject.Inject
 
@@ -7,7 +8,7 @@ import javax.inject.Inject
  * 三级去重引擎
  */
 class Deduplicator @Inject constructor(
-    private val billDao: com.caiwuguan.data.db.dao.BillDao
+    private val deduplicationRepository: DeduplicationRepository
 ) {
     /**
      * 三级去重策略：
@@ -18,20 +19,20 @@ class Deduplicator @Inject constructor(
     suspend fun check(bill: Bill): DuplicateCheckResult {
         // 精确匹配
         bill.transactionId?.let { transactionId ->
-            val exact = billDao.findByTransactionId(bill.source.name, transactionId)
-            if (exact != null) return DuplicateCheckResult.Duplicate(
-                DuplicateCheckResult.MatchType.EXACT, exact.id
+            val existingId = deduplicationRepository.findByTransactionId(bill.source.name, transactionId)
+            if (existingId != null) return DuplicateCheckResult.Duplicate(
+                DuplicateCheckResult.MatchType.EXACT, existingId
             )
         }
 
         // 模糊匹配（±5 分钟）
         val windowMs = 5 * 60 * 1000L
-        val fuzzy = billDao.findDuplicate(
+        val fuzzyId = deduplicationRepository.findDuplicate(
             bill.source.name, bill.amount, bill.merchant,
             bill.timestamp - windowMs, bill.timestamp + windowMs
         )
-        if (fuzzy != null) return DuplicateCheckResult.Duplicate(
-            DuplicateCheckResult.MatchType.FUZZY, fuzzy.id
+        if (fuzzyId != null) return DuplicateCheckResult.Duplicate(
+            DuplicateCheckResult.MatchType.FUZZY, fuzzyId
         )
 
         // 宽松匹配（同一天，跨来源）
@@ -45,9 +46,9 @@ class Deduplicator @Inject constructor(
         val dayStart = cal.timeInMillis
         cal.add(Calendar.DAY_OF_MONTH, 1)
         val dayEnd = cal.timeInMillis
-        val loose = billDao.findLooseDuplicate(bill.amount, bill.merchant, dayStart, dayEnd)
-        if (loose != null) return DuplicateCheckResult.Duplicate(
-            DuplicateCheckResult.MatchType.LOOSE, loose.id
+        val looseId = deduplicationRepository.findLooseDuplicate(bill.amount, bill.merchant, dayStart, dayEnd)
+        if (looseId != null) return DuplicateCheckResult.Duplicate(
+            DuplicateCheckResult.MatchType.LOOSE, looseId
         )
 
         return DuplicateCheckResult.Unique("未发现重复交易")

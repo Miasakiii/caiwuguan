@@ -4,6 +4,7 @@ import com.caiwuguan.data.db.dao.MerchantCategoryDao
 import com.caiwuguan.data.db.entity.MerchantCategoryEntity
 import com.caiwuguan.domain.model.MerchantCategory
 import com.caiwuguan.domain.repository.MerchantCategoryRepository
+import com.caiwuguan.util.toCategoryOrDefault
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -29,7 +30,7 @@ class MerchantCategoryRepositoryImpl @Inject constructor(
     private fun MerchantCategoryEntity.toDomain() = MerchantCategory(
         id = id,
         merchant = merchant,
-        category = com.caiwuguan.domain.model.Category.valueOf(category),
+        category = category.toCategoryOrDefault(),
         learnedAt = learnedAt
     )
 

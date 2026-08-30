@@ -3,6 +3,7 @@ package com.caiwuguan.ai.deepseek
 import com.caiwuguan.domain.model.BillType
 import com.caiwuguan.domain.model.Category
 import com.caiwuguan.domain.model.PaymentSource
+import com.caiwuguan.util.toCategoryOrDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -74,13 +75,8 @@ class NlBillParser @Inject constructor(
         }
     }
 
-    fun toCategory(category: String): Category {
-        return try {
-            Category.valueOf(category.uppercase())
-        } catch (e: Exception) {
-            Category.OTHER
-        }
-    }
+    fun toCategory(category: String): Category =
+        category.uppercase().toCategoryOrDefault()
 
     fun toAmount(yuan: Double): Long {
         return java.math.BigDecimal(yuan).movePointRight(2).toLong()

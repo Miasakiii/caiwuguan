@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.caiwuguan.data.db.dao.BillDao
 import com.caiwuguan.data.db.database.AppDatabase
 import com.caiwuguan.data.db.entity.BillEntity
+import com.caiwuguan.data.repository.DeduplicationRepositoryImpl
 import com.caiwuguan.domain.model.Bill
 import com.caiwuguan.domain.model.BillType
 import com.caiwuguan.domain.model.Category
@@ -35,7 +36,7 @@ class CsvImportTest {
             AppDatabase::class.java
         ).allowMainThreadQueries().build()
         billDao = database.billDao()
-        deduplicator = Deduplicator(billDao)
+        deduplicator = Deduplicator(DeduplicationRepositoryImpl(billDao))
     }
 
     @After
@@ -125,7 +126,7 @@ class CsvImportTest {
     }
 
     @Test
-    fun importDifferentSourcesNoDuplicate() = runTest {
+    fun importDifferentSourcesSameDayLooseDuplicate() = runTest {
         val timestamp = System.currentTimeMillis()
 
         val wechatBill = createTestBill(
@@ -144,8 +145,11 @@ class CsvImportTest {
             timestamp = timestamp
         )
 
+        // 宽松匹配：同日同商户同金额 → 跨来源去重（设计意图）
         val check = deduplicator.check(alipayBill)
-        assertTrue("不同来源不应重复", check is DuplicateCheckResult.Unique)
+        assertTrue("同日同商户同金额应检测为宽松重复",
+            check is DuplicateCheckResult.Duplicate &&
+            (check as DuplicateCheckResult.Duplicate).matchType == DuplicateCheckResult.MatchType.LOOSE)
     }
 
     private fun createTestBill(

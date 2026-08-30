@@ -16,6 +16,7 @@ import com.caiwuguan.data.repository.AiInsightRepositoryImpl
 import com.caiwuguan.data.repository.BillRepositoryImpl
 import com.caiwuguan.data.repository.BillTemplateRepositoryImpl
 import com.caiwuguan.data.repository.BudgetRepositoryImpl
+import com.caiwuguan.data.repository.DeduplicationRepositoryImpl
 import com.caiwuguan.data.repository.LedgerRepositoryImpl
 import com.caiwuguan.data.repository.MerchantCategoryRepositoryImpl
 import com.caiwuguan.data.repository.MonthlyStatsRepositoryImpl
@@ -23,6 +24,7 @@ import com.caiwuguan.domain.repository.AiInsightRepository
 import com.caiwuguan.domain.repository.BillRepository
 import com.caiwuguan.domain.repository.BillTemplateRepository
 import com.caiwuguan.domain.repository.BudgetRepository
+import com.caiwuguan.domain.repository.DeduplicationRepository
 import com.caiwuguan.domain.repository.LedgerRepository
 import com.caiwuguan.domain.repository.MerchantCategoryRepository
 import com.caiwuguan.domain.repository.MonthlyStatsRepository
@@ -116,5 +118,10 @@ object AppModule {
     @Singleton
     fun provideMonthlyStatsRepository(dao: MonthlyStatsDao): MonthlyStatsRepository =
         MonthlyStatsRepositoryImpl(dao)
+
+    @Provides
+    @Singleton
+    fun provideDeduplicationRepository(dao: BillDao): DeduplicationRepository =
+        DeduplicationRepositoryImpl(dao)
 
 }
