@@ -103,6 +103,8 @@ dependencies {
     implementation("com.patrykandpatrick.vico:compose:3.2.3")
     implementation("com.patrykandpatrick.vico:compose-m3:3.2.3")
 
+    implementation("com.airbnb.android:lottie-compose:6.6.10")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 
