@@ -54,6 +54,8 @@ fun MonthlyCompareChart(
     val modelProducer = remember { CartesianChartModelProducer() }
 
     LaunchedEffect(summaries, mode) {
+        // Vico 3 要求事务内至少一条非空 series,数据未加载时跳过
+        if (summaries.isEmpty()) return@LaunchedEffect
         modelProducer.runTransaction {
             lineModel {
                 when (mode) {
