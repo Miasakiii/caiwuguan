@@ -1,12 +1,15 @@
 package com.caiwuguan.data.permission
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.caiwuguan.service.NotificationListenerServiceImpl
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,14 +24,29 @@ class PermissionManager @Inject constructor(
 
     /**
      * 通知监听权限是否已开启
+     * 同时兼容系统写入的全限定类名 (flattenToString) 与缩写类名，并回退至 NotificationManagerCompat
      */
     fun isNotificationListenerEnabled(): Boolean {
-        val serviceName = "${context.packageName}/.service.NotificationListenerServiceImpl"
+        val fullName = ComponentName(
+            context,
+            NotificationListenerServiceImpl::class.java
+        ).flattenToString()
+        val shortName = "${context.packageName}/.service.NotificationListenerServiceImpl"
         val enabledServices = Settings.Secure.getString(
             context.contentResolver,
             "enabled_notification_listeners"
         )
-        return enabledServices?.contains(serviceName) == true
+        val matchedInSettings = enabledServices
+            ?.split(":")
+            ?.any { entry ->
+                entry.equals(fullName, ignoreCase = true) ||
+                    entry.equals(shortName, ignoreCase = true)
+            } == true
+        if (matchedInSettings) return true
+
+        return NotificationManagerCompat
+            .getEnabledListenerPackages(context)
+            .contains(context.packageName)
     }
 
     /**

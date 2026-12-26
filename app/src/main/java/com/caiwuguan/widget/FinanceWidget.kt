@@ -27,7 +27,6 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.caiwuguan.data.db.dao.BillDao
 import com.caiwuguan.ui.MainActivity
 import dagger.hilt.EntryPoint
@@ -135,7 +134,7 @@ class FinanceWidget : GlanceAppWidget() {
                         style = TextStyle(
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = ColorProvider(android.graphics.Color.parseColor("#F44336"))
+                            color = GlanceTheme.colors.error
                         )
                     )
                 }
@@ -158,7 +157,7 @@ class FinanceWidget : GlanceAppWidget() {
                         style = TextStyle(
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = ColorProvider(android.graphics.Color.parseColor("#4CAF50"))
+                            color = GlanceTheme.colors.primary
                         )
                     )
                 }

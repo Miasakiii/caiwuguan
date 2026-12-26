@@ -1,15 +1,21 @@
 package com.caiwuguan.ui.settings
 
 import android.content.Context
+import android.content.Intent
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.caiwuguan.data.permission.PermissionManager
+import com.caiwuguan.data.prefs.UserPrefs
 import com.caiwuguan.domain.repository.BillRepository
+import com.caiwuguan.service.KeepAliveService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import javax.inject.Inject
@@ -18,8 +24,18 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val permissionManager: PermissionManager,
+    private val userPrefs: UserPrefs,
     private val repository: BillRepository
 ) : ViewModel() {
+
+    val autoRecordEnabled: StateFlow<Boolean> = userPrefs.autoRecordEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val autoAiInsightEnabled: StateFlow<Boolean> = userPrefs.autoAiInsightEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val keepAliveEnabled: StateFlow<Boolean> = userPrefs.keepAliveEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     private val _isNotificationListenerEnabled = MutableStateFlow(false)
     val isNotificationListenerEnabled: StateFlow<Boolean> = _isNotificationListenerEnabled.asStateFlow()
@@ -122,6 +138,34 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _isNotificationListenerEnabled.value = permissionManager.isNotificationListenerEnabled()
             _hasNotificationPermission.value = permissionManager.hasNotificationPermission()
+        }
+    }
+
+    fun setAutoRecordEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPrefs.setAutoRecordEnabled(enabled)
+        }
+    }
+
+    fun setAutoAiInsightEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPrefs.setAutoAiInsightEnabled(enabled)
+        }
+    }
+
+    fun setKeepAliveEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPrefs.setKeepAliveEnabled(enabled)
+            val intent = Intent(context, KeepAliveService::class.java)
+            try {
+                if (enabled) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.stopService(intent)
+                }
+            } catch (e: Exception) {
+                Log.e("SettingsViewModel", "Failed to change keep-alive service state", e)
+            }
         }
     }
 

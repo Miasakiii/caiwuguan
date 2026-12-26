@@ -11,13 +11,16 @@ import android.util.Log
 import com.caiwuguan.BuildConfig
 import com.caiwuguan.data.parser.ParseResult
 import com.caiwuguan.data.parser.ParserRegistry
+import com.caiwuguan.data.prefs.UserPrefs
 import com.caiwuguan.domain.usecase.AddBillUseCase
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -30,6 +33,7 @@ class NotificationListenerServiceImpl : NotificationListenerService() {
 
     @Inject lateinit var parserRegistry: ParserRegistry
     @Inject lateinit var addBillUseCase: AddBillUseCase
+    @Inject lateinit var userPrefs: UserPrefs
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile
@@ -64,12 +68,30 @@ class NotificationListenerServiceImpl : NotificationListenerService() {
             val result = parserRegistry.parse(text, packageName)
 
             if (result is ParseResult.Success) {
+                if (result.amount <= 0L) {
+                    if (BuildConfig.DEBUG) {
+                        Log.d(TAG, "Ignored non-positive amount: ${result.amount}")
+                    }
+                    return
+                }
                 if (BuildConfig.DEBUG) {
                     Log.d(TAG, "Parsed as ${result.type} - ${result.amount} - ${result.merchant}")
                 }
 
                 serviceScope.launch {
-                    addBillUseCase.executeFromParse(result, text, packageName)
+                    try {
+                        if (!userPrefs.autoRecordEnabled.first()) {
+                            if (BuildConfig.DEBUG) {
+                                Log.d(TAG, "Auto record disabled, skipping bill insert")
+                            }
+                            return@launch
+                        }
+                        addBillUseCase.executeFromParse(result, text, packageName)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to save parsed bill", e)
+                    }
                 }
             } else if (BuildConfig.DEBUG) {
                 Log.d(TAG, "Parse result: $result")

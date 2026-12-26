@@ -1,5 +1,9 @@
 package com.caiwuguan.ui.onboarding
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,12 +15,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -58,6 +65,12 @@ fun OnboardingScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        viewModel.refreshPermissionStates()
+    }
+
     LaunchedEffect(uiState.isCompleted) {
         if (uiState.isCompleted) onCompleted()
     }
@@ -70,6 +83,7 @@ fun OnboardingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(24.dp)
     ) {
         // 顶部进度条
@@ -103,6 +117,13 @@ fun OnboardingScreen(
                     isNotificationPermissionGranted = uiState.isNotificationPermissionGranted,
                     isBatteryOptimizationIgnored = uiState.isBatteryOptimizationIgnored,
                     onOpenNotificationListener = { viewModel.openNotificationListenerSettings() },
+                    onRequestNotificationPermission = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            viewModel.refreshPermissionStates()
+                        }
+                    },
                     onOpenBatterySettings = { viewModel.openBatteryOptimizationSettings() }
                 )
                 2 -> ManufacturerStep(
@@ -186,16 +207,16 @@ private fun WelcomeStep() {
 
         FeatureItem(
             icon = Icons.Outlined.Security,
-            title = "隐私本地",
-            description = "所有数据存储在本地，不上传云端"
+            title = "本地优先存储",
+            description = "账单数据仅存于本地设备；仅在启用可选 AI 功能时发送必要摘要"
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         FeatureItem(
             icon = Icons.Outlined.AutoAwesome,
-            title = "AI 分析",
-            description = "智能分析消费习惯，提供个性化建议"
+            title = "AI 智能分析",
+            description = "需配置 DeepSeek API Key 按需使用，后台自动分析默认关闭且可自由开关"
         )
     }
 }
@@ -206,6 +227,7 @@ private fun PermissionStep(
     isNotificationPermissionGranted: Boolean,
     isBatteryOptimizationIgnored: Boolean,
     onOpenNotificationListener: () -> Unit,
+    onRequestNotificationPermission: () -> Unit,
     onOpenBatterySettings: () -> Unit
 ) {
     Column(
@@ -246,7 +268,7 @@ private fun PermissionStep(
             description = "显示记账结果通知和保活服务通知",
             isGranted = isNotificationPermissionGranted,
             isRequired = true,
-            onClick = { /* 需要 Activity 请求，此处暂不处理 */ }
+            onClick = onRequestNotificationPermission
         )
 
         Spacer(modifier = Modifier.height(12.dp))

@@ -9,11 +9,16 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import com.caiwuguan.ai.deepseek.ApiKeyManager
+import com.caiwuguan.data.prefs.UserPrefs
 import com.caiwuguan.service.KeepAliveService
 import com.caiwuguan.worker.InsightGenerationWorker
 import com.caiwuguan.worker.KeepAliveWorker
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -25,12 +30,17 @@ class FinanceOfficerApp : Application() {
     }
 
     @Inject
-    lateinit var apiKeyManager: ApiKeyManager
+    lateinit var userPrefs: UserPrefs
+
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
-        apiKeyManager.init(this)
-        startKeepAliveService()
+        applicationScope.launch {
+            if (userPrefs.keepAliveEnabled.first()) {
+                startKeepAliveService()
+            }
+        }
         setupWorkManager()
     }
 
@@ -48,9 +58,10 @@ class FinanceOfficerApp : Application() {
     }
 
     private fun setupWorkManager() {
-        // AI 洞察生成 - 每周一次
+        // AI 洞察生成 - 每周一次（仅在有网络且电量充足时执行，Worker 内部会校验开关与 API Key）
         val insightConstraints = Constraints.Builder()
             .setRequiresBatteryNotLow(true)
+            .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 
         val insightWorkRequest = PeriodicWorkRequestBuilder<InsightGenerationWorker>(
@@ -59,7 +70,7 @@ class FinanceOfficerApp : Application() {
 
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "weekly_insight_generation",
-            ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
             insightWorkRequest
         )
 

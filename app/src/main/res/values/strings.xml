@@ -46,9 +46,9 @@
     <string name="app_name_label">应用名称</string>
     <string name="version">版本</string>
     <string name="tech_stack">技术栈</string>
-    <string name="tech_stack_value">Kotlin 2.0 + Compose + Room + Hilt</string>
+    <string name="tech_stack_value">Kotlin 2.2 + Compose + Room + Hilt + Vico 3</string>
     <string name="data_storage">数据存储</string>
-    <string name="data_storage_value">纯本地 Room 数据库，不上传云端</string>
+    <string name="data_storage_value">账单纯本地 Room 存储；AI 功能可选，启用时将必要摘要发送至 DeepSeek</string>
 
     <!-- 通用 -->
     <string name="yuan_format">%.2f 元</string>

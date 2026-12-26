@@ -1,5 +1,9 @@
 package com.caiwuguan.ui.settings
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +31,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -44,12 +49,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.caiwuguan.BuildConfig
 import com.caiwuguan.R
 import com.caiwuguan.ui.navigation.NavRoutes
 import com.caiwuguan.ui.theme.AccentYellow
 import com.caiwuguan.ui.theme.IncomeGreen
 import com.caiwuguan.ui.theme.PrimaryCardBackground
 import com.caiwuguan.ui.theme.PrimaryCardOnBackground
+import com.caiwuguan.util.AmountFormat
 import com.caiwuguan.util.PhoneManufacturer
 
 @Composable
@@ -61,9 +68,19 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val isNotificationListenerEnabled by viewModel.isNotificationListenerEnabled.collectAsState()
+    val hasNotificationPermission by viewModel.hasNotificationPermission.collectAsState()
+    val autoRecordEnabled by viewModel.autoRecordEnabled.collectAsState()
+    val autoAiInsightEnabled by viewModel.autoAiInsightEnabled.collectAsState()
+    val keepAliveEnabled by viewModel.keepAliveEnabled.collectAsState()
     val totalBillCount by viewModel.totalBillCount.collectAsState()
     val currentMonthExpense by viewModel.currentMonthExpense.collectAsState()
     val consecutiveDays by viewModel.consecutiveDays.collectAsState()
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        viewModel.checkPermissions()
+    }
 
     Column(
         modifier = Modifier
@@ -114,12 +131,6 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                    modifier = Modifier.size(20.dp)
-                )
             }
         }
 
@@ -139,7 +150,7 @@ fun SettingsScreen(
             )
             StatsSummaryItem(
                 label = "本月支出",
-                value = "¥${currentMonthExpense / 100.0}",
+                value = AmountFormat.formatWithSymbol(currentMonthExpense),
                 modifier = Modifier.weight(1f)
             )
             StatsSummaryItem(
@@ -160,9 +171,34 @@ fun SettingsScreen(
                 onClick = { viewModel.openNotificationListenerSettings() }
             )
             SettingsRow(
+                label = "通知权限",
+                subtitle = "用于显示记账结果与后台服务通知",
+                value = if (hasNotificationPermission) "已授权" else "未授权",
+                valueColor = if (hasNotificationPermission) IncomeGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                onClick = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        viewModel.checkPermissions()
+                    }
+                }
+            )
+            SettingsToggleRow(
+                label = "自动记账",
+                subtitle = "监听到支付通知时自动记录账单",
+                checked = autoRecordEnabled,
+                onCheckedChange = { viewModel.setAutoRecordEnabled(it) }
+            )
+            SettingsRow(
                 label = stringResource(R.string.battery_optimization),
                 subtitle = stringResource(R.string.battery_optimization_desc),
                 onClick = { viewModel.requestIgnoreBatteryOptimization {} }
+            )
+            SettingsToggleRow(
+                label = "后台保活服务",
+                subtitle = "显示常驻通知以降低自动记账被系统中断的概率，可随时关闭",
+                checked = keepAliveEnabled,
+                onCheckedChange = { viewModel.setKeepAliveEnabled(it) }
             )
             SettingsRow(
                 label = "厂商保活设置",
@@ -215,13 +251,19 @@ fun SettingsScreen(
         SettingsSection(title = "AI 功能") {
             SettingsRow(
                 label = "AI 智能记账",
-                subtitle = "配置 DeepSeek API Key",
+                subtitle = "配置 DeepSeek API Key（仅在启用 AI 功能时发送分析数据）",
                 onClick = { navController.navigate(NavRoutes.API_KEY) }
             )
             SettingsRow(
                 label = "AI 助手",
                 subtitle = "分析消费情况、获取理财建议",
                 onClick = { navController.navigate(NavRoutes.AI_CHAT) }
+            )
+            SettingsToggleRow(
+                label = "每周自动 AI 洞察",
+                subtitle = "开启后每周后台发送当月消费摘要至 DeepSeek 生成分析",
+                checked = autoAiInsightEnabled,
+                onCheckedChange = { viewModel.setAutoAiInsightEnabled(it) }
             )
             SettingsRow(
                 label = "快捷模板",
@@ -236,11 +278,11 @@ fun SettingsScreen(
         // ===== 关于 =====
         SettingsSection(title = "关于") {
             InfoRow(label = stringResource(R.string.app_name_label), value = stringResource(R.string.app_name))
-            InfoRow(label = stringResource(R.string.version), value = "1.0.0")
+            InfoRow(label = stringResource(R.string.version), value = BuildConfig.VERSION_NAME)
             InfoRow(label = stringResource(R.string.data_storage), value = stringResource(R.string.data_storage_value))
             InfoRow(
                 label = stringResource(R.string.background_service),
-                value = stringResource(R.string.enabled),
+                value = if (keepAliveEnabled) stringResource(R.string.enabled) else "已关闭",
                 showDivider = false
             )
         }
@@ -385,6 +427,51 @@ private fun StatsSummaryItem(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsToggleRow(
+    label: String,
+    subtitle: String? = null,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    showDivider: Boolean = true
+) {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange
+            )
+        }
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.padding(start = 16.dp),
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
             )
         }
     }
