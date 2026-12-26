@@ -3,13 +3,19 @@
 build/
 !gradle/wrapper/gradle-wrapper.jar
 
-# IDE
+# IDE / local tooling
 .idea/
+.kotlin/
+.claude/settings.local.json
+.mimocode/
 *.iml
 .idea/caches/
 
 # Android
 local.properties
+keystore.properties
+*.jks
+*.keystore
 *.hprof
 
 # OS
@@ -29,6 +35,8 @@ AGENT_GUIDE.md
 IMPROVEMENTS.md
 PROJECT_STATUS.md
 UI_REFACTOR_PLAN.md
+PHASE2_STABILIZATION_PLAN.md
 
-# Scratch
+# Scratch / generated indexes
 .cowork-temp/
+/ksp_maven_index.html
