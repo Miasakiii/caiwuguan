@@ -3,6 +3,8 @@ package com.caiwuguan.ui.insights
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.caiwuguan.ai.AiInsightGenerator
+import com.caiwuguan.ai.InsightGenerationError
+import com.caiwuguan.ai.MonthlyInsightsResult
 import com.caiwuguan.domain.model.AiInsight
 import com.caiwuguan.domain.repository.AiInsightRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,13 +34,18 @@ class InsightsViewModel @Inject constructor(
     private val _isGenerating = MutableStateFlow(false)
     val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
 
+    private val _generationError = MutableStateFlow<InsightGenerationError?>(null)
+    val generationError: StateFlow<InsightGenerationError?> = _generationError.asStateFlow()
+
     private var loadJob: Job? = null
+    private var generationJob: Job? = null
 
     init {
         loadInsights()
     }
 
     fun previousMonth() {
+        cancelGeneration()
         val month = _currentMonth.value
         val year = _currentYear.value
         if (month == 1) {
@@ -51,6 +58,7 @@ class InsightsViewModel @Inject constructor(
     }
 
     fun nextMonth() {
+        cancelGeneration()
         val month = _currentMonth.value
         val year = _currentYear.value
         if (month == 12) {
@@ -63,19 +71,36 @@ class InsightsViewModel @Inject constructor(
     }
 
     fun refreshInsights() {
-        viewModelScope.launch {
-            _isGenerating.value = true
+        if (!_isGenerating.compareAndSet(false, true)) return
+
+        val year = _currentYear.value
+        val month = _currentMonth.value
+        _generationError.value = null
+        generationJob = viewModelScope.launch {
             try {
-                val year = _currentYear.value
-                val month = _currentMonth.value
-                val newInsights = aiInsightGenerator.generateMonthlyInsights(year, month)
-                if (newInsights.isNotEmpty()) {
-                    aiInsightRepository.insertAll(newInsights)
+                when (val result = aiInsightGenerator.generateMonthlyInsights(year, month)) {
+                    is MonthlyInsightsResult.Success -> {
+                        if (result.insights.isNotEmpty()) {
+                            aiInsightRepository.replaceMonthlyInsights(year, month, result.insights)
+                        }
+                    }
+
+                    is MonthlyInsightsResult.Failure -> {
+                        _generationError.value = result.error
+                    }
                 }
             } finally {
                 _isGenerating.value = false
+                generationJob = null
             }
         }
+    }
+
+    private fun cancelGeneration() {
+        generationJob?.cancel()
+        generationJob = null
+        _isGenerating.value = false
+        _generationError.value = null
     }
 
     fun markAsRead(id: Long) {
@@ -98,8 +123,10 @@ class InsightsViewModel @Inject constructor(
 
     private fun loadInsights() {
         loadJob?.cancel()
+        val year = _currentYear.value
+        val month = _currentMonth.value
         loadJob = viewModelScope.launch {
-            aiInsightRepository.getByYearMonth(_currentYear.value, _currentMonth.value)
+            aiInsightRepository.getByYearMonth(year, month)
                 .collect { _insights.value = it }
         }
     }

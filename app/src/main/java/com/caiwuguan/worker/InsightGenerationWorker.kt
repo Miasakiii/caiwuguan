@@ -3,16 +3,19 @@ package com.caiwuguan.worker
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.caiwuguan.FinanceOfficerApp
 import com.caiwuguan.ai.AiInsightGenerator
+import com.caiwuguan.ai.InsightGenerationError
+import com.caiwuguan.ai.MonthlyInsightsResult
+import com.caiwuguan.ai.deepseek.ApiKeyManager
+import com.caiwuguan.data.prefs.UserPrefs
 import com.caiwuguan.domain.repository.AiInsightRepository
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.EntryPoint
-import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import java.util.Calendar
-import javax.inject.Inject
 
 /**
  * Hilt EntryPoint 用于在 Worker 中获取依赖
@@ -22,11 +25,13 @@ import javax.inject.Inject
 interface InsightWorkerEntryPoint {
     fun aiInsightGenerator(): AiInsightGenerator
     fun aiInsightRepository(): AiInsightRepository
+    fun userPrefs(): UserPrefs
+    fun apiKeyManager(): ApiKeyManager
 }
 
 /**
  * 定期生成 AI 洞察的后台任务
- * 每周执行一次，分析当前月份的财务数据
+ * 每周执行一次，仅在用户显式开启自动洞察且已配置 API Key 时发送分析请求
  */
 class InsightGenerationWorker(
     appContext: Context,
@@ -39,6 +44,13 @@ class InsightGenerationWorker(
                 applicationContext,
                 InsightWorkerEntryPoint::class.java
             )
+
+            val autoInsightEnabled = entryPoint.userPrefs().autoAiInsightEnabled.first()
+            val hasApiKey = entryPoint.apiKeyManager().hasApiKey()
+            if (!autoInsightEnabled || !hasApiKey) {
+                return Result.success()
+            }
+
             val aiInsightGenerator = entryPoint.aiInsightGenerator()
             val aiInsightRepository = entryPoint.aiInsightRepository()
 
@@ -46,15 +58,28 @@ class InsightGenerationWorker(
             val year = calendar.get(Calendar.YEAR)
             val month = calendar.get(Calendar.MONTH) + 1
 
-            val insights = aiInsightGenerator.generateMonthlyInsights(year, month)
+            when (val result = aiInsightGenerator.generateMonthlyInsights(year, month)) {
+                is MonthlyInsightsResult.Success -> {
+                    if (result.insights.isNotEmpty()) {
+                        aiInsightRepository.replaceMonthlyInsights(year, month, result.insights)
+                    }
+                    Result.success()
+                }
 
-            if (insights.isNotEmpty()) {
-                aiInsightRepository.insertAll(insights)
+                is MonthlyInsightsResult.Failure -> {
+                    if (result.error == InsightGenerationError.AUTH) {
+                        Result.failure()
+                    } else if (runAttemptCount < 2) {
+                        Result.retry()
+                    } else {
+                        Result.failure()
+                    }
+                }
             }
-
-            Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            if (runAttemptCount < 3) {
+            if (runAttemptCount < 2) {
                 Result.retry()
             } else {
                 Result.failure()

@@ -79,6 +79,9 @@ class NlBillParser @Inject constructor(
         category.uppercase().toCategoryOrDefault()
 
     fun toAmount(yuan: Double): Long {
-        return java.math.BigDecimal(yuan).movePointRight(2).toLong()
+        return java.math.BigDecimal.valueOf(yuan)
+            .movePointRight(2)
+            .setScale(0, java.math.RoundingMode.HALF_UP)
+            .toLong()
     }
 }

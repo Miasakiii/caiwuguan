@@ -6,7 +6,11 @@ import com.caiwuguan.data.db.entity.UserPreferenceEntity
 import com.caiwuguan.domain.model.BillType
 import com.caiwuguan.domain.model.Category
 import com.caiwuguan.domain.repository.BillRepository
+import com.caiwuguan.util.toCategoryOrDefault
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -24,6 +28,8 @@ class AiMemoryManager @Inject constructor(
     private val merchantCategoryDao: MerchantCategoryDao,
     private val billRepository: BillRepository
 ) {
+
+    private val preferenceMutex = Mutex()
 
     companion object {
         // 偏好 Key 常量
@@ -53,9 +59,15 @@ class AiMemoryManager @Inject constructor(
      * 获取商户→分类的别名映射
      */
     suspend fun getCategoryAliases(): Map<String, Category> {
-        return merchantCategoryDao.getRecent(100).first().associate { entity ->
-            entity.merchant to (Category.entries.find { it.name == entity.category } ?: Category.OTHER)
-        }
+        return merchantCategoryDao.getRecent(100).first()
+            .groupBy { it.merchant }
+            .mapValues { (_, records) ->
+                val latest = records.maxWith(
+                    compareBy<com.caiwuguan.data.db.entity.MerchantCategoryEntity> { it.learnedAt }
+                        .thenBy { it.id }
+                )
+                latest.category.toCategoryOrDefault()
+            }
     }
 
     /**
@@ -138,6 +150,8 @@ class AiMemoryManager @Inject constructor(
                 sb.appendLine("常去商户：${merchantGroups.joinToString("、") { it.key }}")
             }
 
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             sb.appendLine("（消费画像生成失败）")
         }
@@ -163,7 +177,12 @@ class AiMemoryManager @Inject constructor(
                     PREF_DETAIL_LEVEL -> "详细程度"
                     else -> key
                 }
-                sb.appendLine("- $label：$value")
+                val displayValue = if (key == PREF_FOCUS_CATEGORIES) {
+                    parseFocusCategories(value).joinToString("、")
+                } else {
+                    value
+                }
+                sb.appendLine("- $label：$displayValue")
             }
             sb.appendLine()
         }
@@ -194,12 +213,17 @@ class AiMemoryManager @Inject constructor(
     suspend fun learnFromMessage(message: String) {
         val lowerMessage = message.lowercase()
 
-        // 学习关注分类
-        Category.entries.forEach { category ->
-            if (lowerMessage.contains(category.displayName) &&
+        // 学习关注分类：累积去重，避免只保留最后一次命中。
+        val matchedCategories = Category.entries.filter { category ->
+            lowerMessage.contains(category.displayName) &&
                 (lowerMessage.contains("关注") || lowerMessage.contains("在意") || lowerMessage.contains("注意"))
-            ) {
-                learnPreference(PREF_FOCUS_CATEGORIES, category.displayName)
+        }
+        if (matchedCategories.isNotEmpty()) {
+            preferenceMutex.withLock {
+                val existing = getPreferences()[PREF_FOCUS_CATEGORIES]
+                val merged = (parseFocusCategories(existing) + matchedCategories.map { it.displayName })
+                    .distinct()
+                learnPreference(PREF_FOCUS_CATEGORIES, merged.joinToString("|"))
             }
         }
 
@@ -215,6 +239,9 @@ class AiMemoryManager @Inject constructor(
             learnPreference(PREF_DETAIL_LEVEL, "简洁")
         }
     }
+
+    private fun parseFocusCategories(value: String?): List<String> =
+        value?.split("|")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
 
     private fun formatAmount(amountInCents: Long): String {
         return "%.2f".format(amountInCents / 100.0)

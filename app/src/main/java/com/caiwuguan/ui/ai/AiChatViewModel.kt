@@ -6,10 +6,12 @@ import com.caiwuguan.ai.AiMemoryManager
 import com.caiwuguan.ai.ChatContextBuilder
 import com.caiwuguan.ai.deepseek.ChatMessage
 import com.caiwuguan.ai.deepseek.DeepSeekClient
+import com.caiwuguan.ai.deepseek.DeepSeekException
 import com.caiwuguan.data.db.dao.ChatDao
 import com.caiwuguan.data.db.entity.ChatConversationEntity
 import com.caiwuguan.data.db.entity.ChatMessageEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -168,11 +170,14 @@ class AiChatViewModel @Inject constructor(
                 }
 
                 _isStreaming.value = false
-            } catch (e: Exception) {
-                _isStreaming.value = false
-                // 移除流式占位
+            } catch (e: CancellationException) {
                 _messages.value = _messages.value.filter { !it.isStreaming }
-                _error.value = e.message ?: "发送失败"
+                throw e
+            } catch (e: Exception) {
+                _messages.value = _messages.value.filter { !it.isStreaming }
+                _error.value = (e as? DeepSeekException)?.userMessage ?: "发送失败"
+            } finally {
+                _isStreaming.value = false
             }
         }
     }

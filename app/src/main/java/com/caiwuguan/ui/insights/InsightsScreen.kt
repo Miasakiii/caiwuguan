@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.caiwuguan.ai.InsightGenerationError
 import com.caiwuguan.domain.model.AiInsight
 import com.caiwuguan.domain.model.InsightType
 import com.caiwuguan.domain.model.Severity
@@ -65,6 +66,7 @@ fun InsightsScreen(
     val currentMonth by viewModel.currentMonth.collectAsState()
     val insights by viewModel.insights.collectAsState()
     val isGenerating by viewModel.isGenerating.collectAsState()
+    val generationError by viewModel.generationError.collectAsState()
 
     Scaffold(
         topBar = {
@@ -98,6 +100,7 @@ fun InsightsScreen(
             MonthSelector(
                 year = currentYear,
                 month = currentMonth,
+                enabled = !isGenerating,
                 onPrevious = { viewModel.previousMonth() },
                 onNext = { viewModel.nextMonth() }
             )
@@ -108,8 +111,13 @@ fun InsightsScreen(
                 onClick = { viewModel.refreshInsights() }
             )
 
+            // 生成失败不能伪装成“暂无洞察”
+            generationError?.let { error ->
+                GenerationErrorBanner(error)
+            }
+
             // 洞察列表
-            if (insights.isEmpty() && !isGenerating) {
+            if (insights.isEmpty() && !isGenerating && generationError == null) {
                 EmptyInsights()
             } else {
                 LazyColumn(
@@ -133,6 +141,7 @@ fun InsightsScreen(
 private fun MonthSelector(
     year: Int,
     month: Int,
+    enabled: Boolean,
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ) {
@@ -143,7 +152,7 @@ private fun MonthSelector(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onPrevious) {
+        IconButton(enabled = enabled, onClick = onPrevious) {
             Icon(Icons.Outlined.ChevronLeft, contentDescription = "上月")
         }
 
@@ -154,7 +163,7 @@ private fun MonthSelector(
             modifier = Modifier.padding(horizontal = 16.dp)
         )
 
-        IconButton(onClick = onNext) {
+        IconButton(enabled = enabled, onClick = onNext) {
             Icon(Icons.Outlined.ChevronRight, contentDescription = "下月")
         }
     }
@@ -208,6 +217,32 @@ private fun GenerateButton(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun GenerationErrorBanner(error: InsightGenerationError) {
+    val message = when (error) {
+        InsightGenerationError.NETWORK -> "网络连接失败，请检查网络后重试"
+        InsightGenerationError.API -> "AI 服务暂时不可用，请稍后重试"
+        InsightGenerationError.AUTH -> "API Key 无效或已过期，请在设置中更新"
+        InsightGenerationError.PARSE -> "AI 返回内容无法解析，请重试"
+        InsightGenerationError.DATA -> "财务数据读取失败，请稍后重试"
+    }
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer
+        )
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.padding(16.dp)
+        )
     }
 }
 

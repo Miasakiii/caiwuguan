@@ -12,8 +12,8 @@ class ApiKeyViewModel @Inject constructor(
 
     fun getApiKey(): String? = apiKeyManager.getApiKey()
 
-    fun saveApiKey(apiKey: String) {
-        apiKeyManager.saveApiKey(apiKey)
+    fun saveApiKey(apiKey: String): Boolean {
+        return apiKeyManager.saveApiKey(apiKey)
     }
 
     fun clearApiKey() {

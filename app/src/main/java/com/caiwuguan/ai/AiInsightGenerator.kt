@@ -2,15 +2,18 @@ package com.caiwuguan.ai
 
 import com.caiwuguan.ai.deepseek.ChatMessage
 import com.caiwuguan.ai.deepseek.DeepSeekClient
+import com.caiwuguan.ai.deepseek.DeepSeekException
 import com.caiwuguan.domain.model.AiInsight
 import com.caiwuguan.domain.model.BillType
-import com.caiwuguan.domain.model.InsightType
-import com.caiwuguan.domain.model.Severity
 import com.caiwuguan.domain.repository.BillRepository
 import com.caiwuguan.domain.repository.BudgetRepository
+import com.caiwuguan.util.toInsightTypeOrNull
+import com.caiwuguan.util.toSeverityOrDefault
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -25,6 +28,19 @@ private data class InsightJson(
     val content: String,
     val severity: String = "INFO"
 )
+
+sealed interface MonthlyInsightsResult {
+    data class Success(val insights: List<AiInsight>) : MonthlyInsightsResult
+    data class Failure(val error: InsightGenerationError) : MonthlyInsightsResult
+}
+
+enum class InsightGenerationError {
+    NETWORK,
+    API,
+    AUTH,
+    PARSE,
+    DATA
+}
 
 /**
  * AI 洞察生成器
@@ -71,25 +87,44 @@ class AiInsightGenerator @Inject constructor(
     }
 
     /**
-     * 生成指定月份的 AI 洞察
+     * 生成指定月份的 AI 洞察。
+     * 合法空数组表示本月无洞察；网络、API、解析或数据错误通过 Failure 区分，便于 Worker 重试。
      */
-    suspend fun generateMonthlyInsights(year: Int, month: Int): List<AiInsight> {
-        val context = buildFinancialContext(year, month)
+    suspend fun generateMonthlyInsights(year: Int, month: Int): MonthlyInsightsResult {
+        return try {
+            val context = buildFinancialContext(year, month)
+            val messages = listOf(
+                ChatMessage(role = "system", content = SYSTEM_PROMPT),
+                ChatMessage(role = "user", content = context)
+            )
 
-        val messages = listOf(
-            ChatMessage(role = "system", content = SYSTEM_PROMPT),
-            ChatMessage(role = "user", content = context)
-        )
+            deepSeekClient.chat(
+                messages = messages,
+                maxTokens = 2048,
+                jsonMode = true
+            ).fold(
+                onSuccess = { content ->
+                    parseInsights(content, year, month).fold(
+                        onSuccess = { MonthlyInsightsResult.Success(it) },
+                        onFailure = { MonthlyInsightsResult.Failure(InsightGenerationError.PARSE) }
+                    )
+                },
+                onFailure = { error ->
+                    MonthlyInsightsResult.Failure(mapError(error))
+                }
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            MonthlyInsightsResult.Failure(InsightGenerationError.DATA)
+        }
+    }
 
-        return deepSeekClient.chat(messages).fold(
-            onSuccess = { content ->
-                parseInsights(content, year, month)
-            },
-            onFailure = {
-                // API 失败时返回空列表，不阻塞应用
-                emptyList()
-            }
-        )
+    private fun mapError(error: Throwable): InsightGenerationError = when {
+        error is DeepSeekException && (error.httpCode == 401 || error.httpCode == 403) -> InsightGenerationError.AUTH
+        error is DeepSeekException -> InsightGenerationError.API
+        error is IOException -> InsightGenerationError.NETWORK
+        else -> InsightGenerationError.DATA
     }
 
     /**
@@ -122,6 +157,7 @@ class AiInsightGenerator @Inject constructor(
         calendar.set(Calendar.HOUR_OF_DAY, 23)
         calendar.set(Calendar.MINUTE, 59)
         calendar.set(Calendar.SECOND, 59)
+        calendar.set(Calendar.MILLISECOND, 999)
         val monthEnd = calendar.timeInMillis
 
         // 计算上月时间范围
@@ -138,6 +174,7 @@ class AiInsightGenerator @Inject constructor(
         calendar.set(Calendar.HOUR_OF_DAY, 23)
         calendar.set(Calendar.MINUTE, 59)
         calendar.set(Calendar.SECOND, 59)
+        calendar.set(Calendar.MILLISECOND, 999)
         val lastMonthEnd = calendar.timeInMillis
 
         sb.appendLine("=== ${year}年${month}月 财务数据 ===")
@@ -161,7 +198,7 @@ class AiInsightGenerator @Inject constructor(
 
         if (lastMonthExpense > 0) {
             val changePercent = ((monthExpense - lastMonthExpense) * 100.0 / lastMonthExpense)
-            sb.appendLine("- 支出环比：${if (changePercent >= 0) "+" else ""}${ "%.1f".format(changePercent) }%")
+            sb.appendLine("- 支出环比：${if (changePercent >= 0) "+" else ""}${"%.1f".format(changePercent)}%")
         }
 
         // 分类支出
@@ -173,7 +210,7 @@ class AiInsightGenerator @Inject constructor(
                 .sortedByDescending { it.value }
                 .forEach { (category, amount) ->
                     val percent = if (monthExpense > 0) (amount * 100.0 / monthExpense) else 0.0
-                    sb.appendLine("- ${category.displayName}：${formatAmount(amount)} 元（${ "%.1f".format(percent) }%）")
+                    sb.appendLine("- ${category.displayName}：${formatAmount(amount)} 元（${"%.1f".format(percent)}%）")
                 }
         }
 
@@ -189,7 +226,7 @@ class AiInsightGenerator @Inject constructor(
                     val lastAmount = lastCategoryBreakdown[category] ?: 0L
                     if (lastAmount > 0) {
                         val change = ((amount - lastAmount) * 100.0 / lastAmount)
-                        sb.appendLine("- ${category.displayName}：${if (change >= 0) "+" else ""}${ "%.1f".format(change) }%")
+                        sb.appendLine("- ${category.displayName}：${if (change >= 0) "+" else ""}${"%.1f".format(change)}%")
                     }
                 }
         }
@@ -208,18 +245,20 @@ class AiInsightGenerator @Inject constructor(
                         percent >= 80 -> "⚡ 接近预算"
                         else -> "✅ 正常"
                     }
-                    sb.appendLine("- ${budget.category.displayName}：已花 ${formatAmount(spent)} / 预算 ${formatAmount(budget.amount)} 元（${ "%.0f".format(percent) }%）$status")
+                    sb.appendLine("- ${budget.category.displayName}：已花 ${formatAmount(spent)} / 预算 ${formatAmount(budget.amount)} 元（${"%.0f".format(percent)}%）$status")
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             // 无预算数据
         }
 
-        // 最近交易
-        val recentBills = billRepository.getRecentBills(10).first()
+        // 最近交易（限定为目标月份，避免历史分析混入全局最新数据）
+        val recentBills = billRepository.getRecentBills(10, monthStart, monthEnd).first()
         if (recentBills.isNotEmpty()) {
             sb.appendLine()
-            sb.appendLine("【最近交易】")
+            sb.appendLine("【本月最近交易】")
             recentBills.forEach { bill ->
                 val type = if (bill.type == BillType.EXPENSE) "支出" else "收入"
                 val date = dateFormat.format(Date(bill.timestamp))
@@ -234,34 +273,26 @@ class AiInsightGenerator @Inject constructor(
     /**
      * 解析 AI 返回的 JSON 洞察列表
      */
-    private fun parseInsights(content: String, year: Int, month: Int): List<AiInsight> {
-        return try {
-            val jsonStr = content.trim().let {
-                if (it.startsWith("```")) {
-                    it.lines().drop(1).dropLast(1).joinToString("\n")
-                } else {
-                    it
-                }
+    private fun parseInsights(content: String, year: Int, month: Int): Result<List<AiInsight>> = runCatching {
+        val jsonStr = content.trim().let {
+            if (it.startsWith("```")) {
+                it.lines().drop(1).dropLast(1).joinToString("\n")
+            } else {
+                it
             }
+        }
 
-            val insightJsons = json.decodeFromString<List<InsightJson>>(jsonStr)
-
-            insightJsons.mapNotNull { insightJson ->
-                try {
-                    AiInsight(
-                        type = InsightType.valueOf(insightJson.type),
-                        title = insightJson.title,
-                        content = insightJson.content,
-                        severity = Severity.valueOf(insightJson.severity),
-                        year = year,
-                        month = month
-                    )
-                } catch (_: Exception) {
-                    null
-                }
-            }
-        } catch (_: Exception) {
-            emptyList()
+        val insightJsons = json.decodeFromString<List<InsightJson>>(jsonStr)
+        insightJsons.mapNotNull { insightJson ->
+            val type = insightJson.type.toInsightTypeOrNull() ?: return@mapNotNull null
+            AiInsight(
+                type = type,
+                title = insightJson.title,
+                content = insightJson.content,
+                severity = insightJson.severity.toSeverityOrDefault(),
+                year = year,
+                month = month
+            )
         }
     }
 
@@ -302,6 +333,8 @@ class AiInsightGenerator @Inject constructor(
             )
             deepSeekClient.chat(messages).getOrNull()?.trim()
                 ?: "继续努力，让每一分钱都花得值得！"
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             "继续努力，让每一分钱都花得值得！"
         }
