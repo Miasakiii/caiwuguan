@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,8 +55,11 @@ import com.caiwuguan.ui.navigation.AppNavigation
 import com.caiwuguan.ui.navigation.NavRoutes
 import com.caiwuguan.ui.onboarding.OnboardingScreen
 import com.caiwuguan.ui.theme.AccentYellow
+import com.caiwuguan.ui.theme.Ink
 import com.caiwuguan.ui.theme.TraceAmberContainer
+import com.caiwuguan.ui.theme.TraceAmberContainerDark
 import com.caiwuguan.ui.theme.TraceAmberOnContainer
+import com.caiwuguan.ui.theme.TraceAmberOnContainerDark
 
 data class BottomNavItem(
     val label: String,
@@ -132,6 +136,7 @@ private fun MainContent() {
         floatingActionButton = {
             if (showBottomBar) {
                 // Trace 风格 FAB — 黄色背景 + 深色加号（真 FloatingActionButton：按钮语义 + 波纹反馈）
+                // 内容色固定为深墨色：琥珀黄上白字只有 1.7:1，深色模式下不能用 onSurface
                 FloatingActionButton(
                     onClick = { navController.navigate(NavRoutes.ADD_BILL) },
                     modifier = Modifier
@@ -139,7 +144,7 @@ private fun MainContent() {
                         .size(52.dp),
                     shape = CircleShape,
                     containerColor = AccentYellow,
-                    contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
+                    contentColor = Ink
                 ) {
                     Icon(
                         Icons.Outlined.Add,
@@ -153,7 +158,8 @@ private fun MainContent() {
         AppNavigation(
             navController = navController,
             topPadding = innerPadding.calculateTopPadding(),
-            bottomPadding = innerPadding.calculateBottomPadding()
+            // Scaffold 只为 FAB 的默认位置留出空间；FAB 被 offset 上移了 28dp，内容区要跟着补上
+            bottomPadding = innerPadding.calculateBottomPadding() + 28.dp
         )
     }
 }
@@ -165,14 +171,19 @@ private fun IosTabItem(
     icon: ImageVector,
     label: String
 ) {
-    // 选中态：琥珀色胶囊底 + 深琥珀内容（#7A5800 on #FFF4CC ≈ 5.9:1，通过 WCAG AA）
+    val isDark = isSystemInDarkTheme()
+    // 选中态：琥珀色胶囊底 + 深琥珀内容（浅色 #7A5800 on #FFF4CC ≈ 5.9:1；深色 #FFD666 on #3D2E00 ≈ 9.5:1）
+    val selectedContainer = if (isDark) TraceAmberContainerDark else TraceAmberContainer
+    val selectedContent = if (isDark) TraceAmberOnContainerDark else TraceAmberOnContainer
+    // 未选中态：浅色 #707074（白底 ≈ 4.9:1）；深色模式用 onSurfaceVariant（#1C1C1E 底 ≈ 5.1:1）
+    val unselectedContent = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else UnselectedTabGray
     val animatedContainer by animateColorAsState(
-        targetValue = if (selected) TraceAmberContainer else Color.Transparent,
+        targetValue = if (selected) selectedContainer else Color.Transparent,
         animationSpec = spring(),
         label = "tab_container"
     )
     val animatedColor by animateColorAsState(
-        targetValue = if (selected) TraceAmberOnContainer else UnselectedTabGray,
+        targetValue = if (selected) selectedContent else unselectedContent,
         animationSpec = spring(),
         label = "tab_color"
     )

@@ -81,7 +81,10 @@ fun AppNavigation(
             SettingsScreen(navController, topPadding, bottomPadding)
         }
         composable(NavRoutes.BUDGET) {
-            BudgetScreen(bottomPadding)
+            BudgetScreen(
+                bottomPadding = bottomPadding,
+                onNavigateBack = { navController.popBackStack() }
+            )
         }
         composable(NavRoutes.IMPORT) {
             ImportScreen(navController)

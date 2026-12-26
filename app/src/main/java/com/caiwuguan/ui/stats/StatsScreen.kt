@@ -1,6 +1,10 @@
 package com.caiwuguan.ui.stats
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -17,6 +22,9 @@ import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,12 +33,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,10 +50,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.caiwuguan.R
 import com.caiwuguan.data.db.dao.DailyAmount
+import com.caiwuguan.ui.common.MonthPickerDialog
 import com.caiwuguan.ui.common.ScreenScaffold
 import com.caiwuguan.ui.common.ScreenTitle
+import com.caiwuguan.ui.common.horizontalSwipe
 import com.caiwuguan.ui.common.screenHeader
 import com.caiwuguan.ui.navigation.NavRoutes
+import java.time.LocalDate
 
 @Composable
 fun StatsScreen(
@@ -57,9 +72,16 @@ fun StatsScreen(
     val chartMode by viewModel.chartMode.collectAsState()
     val categoryStats by viewModel.categoryStatsWithComparison.collectAsState()
     val dailyTrend by viewModel.dailyTrend.collectAsState()
+    var showMonthPicker by rememberSaveable { mutableStateOf(false) }
+
+    // 热力图默认选中今天（仅当查看的是本月）
+    val today = LocalDate.now()
+    var selectedDay by remember(year, month) {
+        mutableStateOf(if (year == today.year && month == today.monthValue) today.dayOfMonth else null)
+    }
 
     ScreenScaffold(topPadding = topPadding, bottomPadding = bottomPadding) {
-        // 页面标题 + 月份切换
+        // 页面标题 + 月份切换（箭头 / 左右滑动 / 点标题选年月，与账单页一致）
         screenHeader {
             ScreenTitle(text = stringResource(R.string.nav_stats))
             Row(
@@ -67,8 +89,16 @@ fun StatsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { viewModel.previousMonth() }) {
+                Row(
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .horizontalSwipe(
+                            onSwipeLeft = viewModel::nextMonth,
+                            onSwipeRight = viewModel::previousMonth
+                        ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = viewModel::previousMonth) {
                         Icon(
                             Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = stringResource(R.string.previous_month),
@@ -76,11 +106,15 @@ fun StatsScreen(
                         )
                     }
                     Text(
-                        "${year}年${month}月",
+                        text = "${year}年${month}月",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .clickable { showMonthPicker = true }
+                            .padding(horizontal = 8.dp, vertical = 12.dp)
                     )
-                    IconButton(onClick = { viewModel.nextMonth() }) {
+                    IconButton(onClick = viewModel::nextMonth) {
                         Icon(
                             Icons.AutoMirrored.Outlined.ArrowForward,
                             contentDescription = stringResource(R.string.next_month),
@@ -88,7 +122,17 @@ fun StatsScreen(
                         )
                     }
                 }
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // 翻到别的月份时给一个一步回到本月的入口
+                    if (!viewModel.isCurrentMonth) {
+                        IconButton(onClick = viewModel::resetToCurrentMonth) {
+                            Icon(
+                                Icons.Outlined.Today,
+                                contentDescription = "回到本月",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                     IconButton(onClick = { navController.navigate(NavRoutes.INSIGHTS) }) {
                         Icon(
                             Icons.Outlined.AutoAwesome,
@@ -139,10 +183,10 @@ fun StatsScreen(
 
         item { Spacer(Modifier.height(28.dp)) }
 
-        // 月报表
+        // 月报表：当前查看的月份加粗
         item {
             CollapsibleSection(title = "月报表", sectionKey = "table") {
-                MonthlyReportTable(summaries = monthlySummaries)
+                MonthlyReportTable(summaries = monthlySummaries, selectedMonth = month)
             }
         }
 
@@ -151,19 +195,45 @@ fun StatsScreen(
         // 消费热力图
         item {
             CollapsibleSection(title = "消费热力图", sectionKey = "heatmap") {
-                HeatmapCalendar(
-                    year = year,
-                    month = month,
-                    dailyExpenses = dailyTrend.map { (day, amount) -> DailyAmount(day, amount) },
-                    onDayClick = { },
+                Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
-                )
+                        .padding(horizontal = 24.dp),
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                ) {
+                    HeatmapCalendar(
+                        year = year,
+                        month = month,
+                        dailyExpenses = dailyTrend.map { (day, amount) -> DailyAmount(day, amount) },
+                        selectedDay = selectedDay,
+                        onDayClick = { day ->
+                            selectedDay = if (selectedDay == day) null else day
+                        },
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                    )
+                }
             }
         }
 
         item { Spacer(Modifier.height(20.dp)) }
+    }
+
+    if (showMonthPicker) {
+        MonthPickerDialog(
+            year = year,
+            month = month,
+            onDismiss = { showMonthPicker = false },
+            onPick = { pickedYear, pickedMonth ->
+                showMonthPicker = false
+                viewModel.selectMonth(pickedYear, pickedMonth)
+            },
+            onJumpToCurrent = {
+                showMonthPicker = false
+                viewModel.resetToCurrentMonth()
+            }
+        )
     }
 }
 
@@ -179,12 +249,15 @@ private fun CollapsibleSection(
 ) {
     var expanded by rememberSaveable(sectionKey) { mutableStateOf(true) }
     Column(modifier = Modifier.fillMaxWidth()) {
+        // 整行都是点击区，且高度不小于 48dp（触控目标下限）
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 10.dp)
+                .heightIn(min = 48.dp)
                 .clip(MaterialTheme.shapes.small)
-                .clickable { expanded = !expanded },
+                .clickable(role = Role.Button) { expanded = !expanded }
+                .semantics { stateDescription = if (expanded) "已展开" else "已收起" }
+                .padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -204,7 +277,11 @@ private fun CollapsibleSection(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        AnimatedVisibility(visible = expanded) {
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
             content()
         }
     }

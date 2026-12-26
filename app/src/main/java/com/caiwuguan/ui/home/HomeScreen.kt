@@ -1,6 +1,5 @@
 package com.caiwuguan.ui.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,7 +56,6 @@ import com.caiwuguan.ui.navigation.NavRoutes
 import com.caiwuguan.ui.theme.AccentYellow
 import com.caiwuguan.ui.theme.BalanceYellowDark
 import com.caiwuguan.ui.theme.BalanceYellowLight
-import com.caiwuguan.ui.theme.Hairline
 import com.caiwuguan.ui.theme.IncomeGreenDark
 import com.caiwuguan.ui.theme.IncomeGreenLight
 import java.text.SimpleDateFormat
@@ -134,14 +133,14 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SummaryMiniCard(
-                    label = "收入",
+                    label = "今日收入",
                     amount = periodIncome,
                     backgroundColor = IncomeGreenLight,
                     textColor = IncomeGreenDark,
                     modifier = Modifier.weight(1f)
                 )
                 SummaryMiniCard(
-                    label = "结余",
+                    label = "今日结余",
                     amount = dayBalance,
                     backgroundColor = BalanceYellowLight,
                     textColor = BalanceYellowDark,
@@ -195,8 +194,7 @@ fun HomeScreen(
                         .padding(horizontal = 24.dp),
                     shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    border = BorderStroke(1.dp, Hairline)
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     recentBills.forEachIndexed { index, bill ->
                         BillCard(
@@ -313,8 +311,7 @@ private fun CompactEntryRow(
             .clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, Hairline)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -378,8 +375,14 @@ private fun SectionHeader(
             modifier = Modifier.weight(1f)
         )
         if (action != null && onActionClick != null) {
+            // 触控区向四周扩到 48dp 高，文字的视觉位置不变
             Box(
-                modifier = Modifier.clickable(onClick = onActionClick)
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .clickable(onClick = onActionClick, role = Role.Button)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center
             ) {
                 action()
             }

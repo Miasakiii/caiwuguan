@@ -1,13 +1,9 @@
 package com.caiwuguan.ui.common
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -16,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -39,28 +34,18 @@ fun SummaryMiniCard(
         ) {
             Text(
                 text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Normal,
-                color = textColor.copy(alpha = 0.7f),
+                style = MaterialTheme.typography.labelSmall,
+                color = textColor,
                 letterSpacing = 0.2.sp
             )
-            // 金额数字滚动动画（与首页 hero 卡一致）
-            AnimatedContent(
-                targetState = amount,
-                transitionSpec = {
-                    (slideInVertically(initialOffsetY = { it / 3 }) + fadeIn())
-                        .togetherWith(slideOutVertically(targetOffsetY = { -it / 3 }) + fadeOut())
-                },
-                label = "mini_amount"
-            ) { value ->
-                Text(
-                    text = "¥${String.format("%.2f", value / 100.0)}",
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = textColor,
-                    letterSpacing = (-0.2).sp
-                )
-            }
+            Spacer(Modifier.height(4.dp))
+            // 金额数字滚动动画（与首页 hero 卡一致）；窄卡片放不下时自动缩小字号
+            AnimatedAmount(
+                cents = amount,
+                color = textColor,
+                style = MaterialTheme.typography.titleMedium.copy(letterSpacing = (-0.2).sp),
+                autoSize = true
+            )
         }
     }
 }

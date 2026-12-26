@@ -28,6 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.caiwuguan.domain.model.ChartMode
 import com.caiwuguan.domain.model.MonthlySummary
+import com.caiwuguan.ui.theme.balanceTextColor
+import com.caiwuguan.ui.theme.expenseTextColor
+import com.caiwuguan.ui.theme.incomeTextColor
+import com.caiwuguan.util.AmountFormat
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
@@ -39,10 +43,6 @@ import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.common.Fill
-
-private val ExpenseGreen = Color(0xFF34C759)
-private val IncomeOrange = Color(0xFFFF9500)
-private val BalanceBlue = Color(0xFF007AFF)
 
 @Composable
 fun MonthlyCompareChart(
@@ -86,11 +86,16 @@ fun MonthlyCompareChart(
         }
     }
 
+    // 语义色与页面其它地方一致：支出红、收入绿、结余琥珀。
+    // 浅色模式用深色变体，保证折线在白底上有足够的线条对比度。
+    val expenseLine = expenseTextColor()
+    val incomeLine = incomeTextColor()
+    val balanceLine = balanceTextColor()
     val lineColors = when (mode) {
-        ChartMode.EXPENSE -> listOf(ExpenseGreen)
-        ChartMode.INCOME -> listOf(IncomeOrange)
-        ChartMode.BALANCE -> listOf(BalanceBlue)
-        ChartMode.ALL -> listOf(ExpenseGreen, IncomeOrange)
+        ChartMode.EXPENSE -> listOf(expenseLine)
+        ChartMode.INCOME -> listOf(incomeLine)
+        ChartMode.BALANCE -> listOf(balanceLine)
+        ChartMode.ALL -> listOf(expenseLine, incomeLine)
     }
 
     val lineLayer = rememberLineCartesianLayer(
@@ -116,7 +121,8 @@ fun MonthlyCompareChart(
                     lineLayer,
                     startAxis = VerticalAxis.rememberStart(
                         valueFormatter = CartesianValueFormatter { _, value, _ ->
-                            "¥${(value / 100).toInt()}"
+                            // 万元以上的金额用"1.2万"，避免坐标轴标签过长
+                            "¥" + AmountFormat.compactYuan(value.toLong())
                         }
                     ),
                     bottomAxis = HorizontalAxis.rememberBottom(
@@ -170,9 +176,9 @@ fun MonthlyCompareChart(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LegendItem(color = ExpenseGreen, label = "支出")
+                    LegendItem(color = expenseLine, label = "支出")
                     Spacer(Modifier.width(16.dp))
-                    LegendItem(color = IncomeOrange, label = "收入")
+                    LegendItem(color = incomeLine, label = "收入")
                 }
             }
         }

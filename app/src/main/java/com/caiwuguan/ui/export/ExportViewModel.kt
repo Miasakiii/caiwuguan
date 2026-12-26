@@ -8,11 +8,13 @@ import androidx.lifecycle.viewModelScope
 import com.caiwuguan.data.exporter.CsvExporter
 import com.caiwuguan.domain.repository.BillRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 import javax.inject.Inject
 
@@ -47,7 +49,7 @@ class ExportViewModel @Inject constructor(
                 cal.set(Calendar.MILLISECOND, 0)
                 val start = cal.timeInMillis
                 cal.add(Calendar.MONTH, 1)
-                val end = cal.timeInMillis
+                val end = cal.timeInMillis - 1L
 
                 val bills = billRepository.getBillsByDateRange(start, end).first()
                 if (bills.isEmpty()) {
@@ -55,7 +57,10 @@ class ExportViewModel @Inject constructor(
                     return@launch
                 }
 
-                val uri = csvExporter.exportToCsv(context, bills)
+                val appContext = context.applicationContext
+                val uri = withContext(Dispatchers.IO) {
+                    csvExporter.exportToCsv(appContext, bills)
+                }
                 if (uri != null) {
                     _exportState.value = ExportState.Success(uri)
                 } else {

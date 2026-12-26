@@ -59,6 +59,24 @@ class BillListViewModel @Inject constructor(
         loadMonth()
     }
 
+    private val now = Calendar.getInstance()
+
+    /** 当前查看的是否是本月（非本月时页面显示"回到本月"入口） */
+    val isCurrentMonth: Boolean
+        get() = _currentYear.value == now.get(Calendar.YEAR) &&
+                _currentMonth.value == now.get(Calendar.MONTH) + 1
+
+    /** 跳到任意月份（月份选择器用），自动跨年 */
+    fun selectMonth(year: Int, month: Int) {
+        if (year == _currentYear.value && month == _currentMonth.value) return
+        _currentYear.value = year
+        _currentMonth.value = month
+        loadMonth()
+    }
+
+    /** 回到本月 */
+    fun resetToCurrentMonth() = selectMonth(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1)
+
     fun deleteBill(bill: Bill) {
         viewModelScope.launch {
             _lastDeletedBill.value = bill

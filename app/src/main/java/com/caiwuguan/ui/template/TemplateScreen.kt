@@ -3,31 +3,29 @@
 package com.caiwuguan.ui.template
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,15 +36,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.caiwuguan.domain.model.BillTemplate
 import com.caiwuguan.domain.model.BillType
-import com.caiwuguan.domain.model.Category
-import com.caiwuguan.util.toCategoryOrDefault
+import com.caiwuguan.ui.common.AccentFloatingActionButton
 import com.caiwuguan.ui.common.AmountText
+import com.caiwuguan.ui.common.BackTopBar
 import com.caiwuguan.ui.common.CategoryIcon
 import com.caiwuguan.ui.common.EmptyState
+import com.caiwuguan.util.toCategoryOrDefault
+
+// ============================================================
+// 财务官 — 快捷模板
+//   点一下模板即记一笔并返回；右侧删除有二次确认。
+// ============================================================
 
 @Composable
 fun TemplateScreen(
@@ -67,35 +72,36 @@ fun TemplateScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("快捷模板") },
-                navigationIcon = {
-                    TextButton(onClick = onNavigateBack) {
-                        Text("返回")
-                    }
-                }
-            )
+            BackTopBar(title = "快捷模板", onBack = onNavigateBack)
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onNavigateToAdd) {
-                Icon(Icons.Outlined.Add, contentDescription = "添加模板")
-            }
-        }
+            AccentFloatingActionButton(onClick = onNavigateToAdd, contentDescription = "添加模板")
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         if (templates.isEmpty()) {
-            EmptyState(
-                modifier = Modifier.padding(padding),
-                message = "还没有模板，点击右下角 + 创建第一个吧"
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
+                EmptyState(
+                    message = "还没有模板。把常记的账单存成模板，以后点一下就能记一笔",
+                    actionLabel = "新建模板",
+                    onActionClick = onNavigateToAdd
+                )
+            }
         } else {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                // 底部留出悬浮按钮的高度
+                contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)
             ) {
-                item { Spacer(Modifier.height(8.dp)) }
                 items(templates, key = { it.id }) { template ->
                     TemplateCard(
                         template = template,
@@ -103,7 +109,6 @@ fun TemplateScreen(
                         onDelete = { deleteTarget = template }
                     )
                 }
-                item { Spacer(Modifier.height(80.dp)) }
             }
         }
     }
@@ -117,10 +122,14 @@ fun TemplateScreen(
                 TextButton(onClick = {
                     viewModel.deleteTemplate(template.id)
                     deleteTarget = null
-                }) { Text("删除") }
+                }) {
+                    Text("删除", color = MaterialTheme.colorScheme.error)
+                }
             },
             dismissButton = {
-                TextButton(onClick = { deleteTarget = null }) { Text("取消") }
+                TextButton(onClick = { deleteTarget = null }) {
+                    Text("取消")
+                }
             }
         )
     }
@@ -138,14 +147,14 @@ private fun TemplateCard(
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(start = 16.dp, top = 14.dp, bottom = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CategoryIcon(category = category)
@@ -156,25 +165,30 @@ private fun TemplateCard(
                 Text(
                     text = template.name,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (template.merchant.isNotEmpty()) {
                     Text(
                         text = template.merchant,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                // 原来用 outline 当文字色，在浅色底上几乎看不见
                 Text(
                     text = "已使用 ${template.useCount} 次",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             AmountText(amount = template.amount, type = billType)
 
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(4.dp))
 
             IconButton(onClick = onDelete) {
                 Icon(

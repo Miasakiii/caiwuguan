@@ -5,8 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -32,19 +32,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.LottieConstants
-import com.airbnb.lottie.compose.animateLottieCompositionAsState
-import com.airbnb.lottie.compose.rememberLottieComposition
 import com.caiwuguan.ui.theme.AppShapes
 import com.caiwuguan.ui.theme.AppSpacing
 
 // ============================================================
-// 财务官 — EmptyState（V2+Lottie：插画动画 + 引导 CTA）
+// 财务官 — EmptyState（V2：柔和圆环底 + 主题色图标 + 引导 CTA）
 // 设计要点：
-//   - Lottie 真插画动画替代纯 Compose 装饰圆环,进场自动循环播放
-//   - 动画加载失败时降级到主题色图标(兜底)
+//   - 插画位用"双层柔和圆环 + 主题色图标"，避免空状态被误认为仍在加载
 //   - 入场动画：淡入 + 轻微上滑
 //   - 可选 CTA 按钮（如"记一笔""去授权"），把空状态变成引导动作
 // ============================================================
@@ -61,15 +55,6 @@ fun EmptyState(
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
 
-    val composition by rememberLottieComposition(
-        spec = LottieCompositionSpec.Asset("empty_state.json")
-    )
-    val progress by animateLottieCompositionAsState(
-        composition = composition,
-        iterations = LottieConstants.IterateForever,
-        speed = 0.8f,
-    )
-
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(animationSpec = tween(400)) +
@@ -82,7 +67,7 @@ fun EmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Lottie 插画动画（圆角卡片容器，与卡片风格统一）
+            // 外层圆角方块 + 内层圆环，承载主题色图标
             Box(
                 modifier = Modifier
                     .size(160.dp)
@@ -92,19 +77,20 @@ fun EmptyState(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                if (composition != null) {
-                    LottieAnimation(
-                        composition = composition,
-                        progress = progress,
-                        modifier = Modifier.size(140.dp),
-                    )
-                } else {
-                    // 降级：动画加载失败回退到纯图标
+                Box(
+                    modifier = Modifier
+                        .size(96.dp)
+                        .background(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                            shape = AppShapes.Full
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         modifier = Modifier.size(40.dp),
-                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
                     )
                 }
             }
@@ -114,7 +100,7 @@ fun EmptyState(
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }

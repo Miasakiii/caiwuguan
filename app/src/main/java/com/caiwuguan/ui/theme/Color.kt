@@ -18,6 +18,9 @@ val ActionBlueOnDark = Color(0xFF2997FF)
 val TraceAmber = Color(0xFFFFB800)             // Trace 标志性琥珀黄
 val TraceAmberContainer = Color(0xFFFFF4CC)    // 琥珀黄浅底（选中态胶囊底）
 val TraceAmberOnContainer = Color(0xFF7A5800)  // 琥珀底上的深色内容
+// 深色模式选中胶囊：深琥珀底 + 亮琥珀字（≈ 9.5:1），避免在 OLED 黑上突兀的浅色块
+val TraceAmberContainerDark = Color(0xFF3D2E00)
+val TraceAmberOnContainerDark = Color(0xFFFFD666)
 
 // ===== Light Surface =====
 val CanvasWhite = Color(0xFFFFFFFF)            // 主画布
@@ -41,6 +44,10 @@ val IncomeGreen = Color(0xFF34C759)            // iOS 绿
 val IncomeGreenContainer = Color(0xFFE8F8ED)
 val ExpenseRed = Color(0xFFFF3B30)             // iOS 红
 val ExpenseRedContainer = Color(0xFFFDE8E8)
+// 文字用深色变体：iOS 红/绿在白底上只有 3.3:1 / 2.2:1，正文不达标；这两个在白底上 ≥ 5.3:1
+// 深浅色模式下的取舍见 SemanticColors.kt
+val IncomeTextLight = Color(0xFF1E7B34)
+val ExpenseTextLight = Color(0xFFD70015)
 
 // 分类色（Trace 风格，明亮饱和）
 val CategoryDining = Color(0xFFFF9500)
@@ -68,7 +75,7 @@ val OnTertiary = Color(0xFFFFFFFF)
 val TertiaryContainer = Color(0xFFE8E7FF)
 val OnTertiaryContainer = Color(0xFF1D1B8F)
 
-val Error = ExpenseRed
+val Error = ExpenseTextLight
 val OnError = Color(0xFFFFFFFF)
 val ErrorContainer = ExpenseRedContainer
 val OnErrorContainer = Color(0xFF5C0000)
@@ -79,7 +86,9 @@ val OnBackground = Ink
 val Surface = CanvasWhite                      // 卡片白
 val OnSurface = Ink
 val SurfaceVariant = CanvasParchment
-val OnSurfaceVariant = InkMuted48
+// 次要文字（副标题、说明、空状态文案）遍布全 App：iOS 系统灰 #8E8E93 在白底上只有 3.3:1，
+// 达不到 WCAG AA 正文的 4.5:1，这里深一档（白底 5.1:1、页面底色上 4.6:1）
+val OnSurfaceVariant = Color(0xFF6E6E73)
 val Outline = Hairline
 val OutlineVariant = DividerSoft
 
@@ -114,13 +123,14 @@ val DarkOutline = Color(0xFF48484A)
 val DarkOutlineVariant = Color(0xFF38383A)
 
 // ===== Trace 专用组件色 =====
+// 彩色小卡：底色固定为浅色粉彩，上面的文字用深色变体（粉彩底上均 ≥ 4.6:1）
 val AccentYellow = TraceAmber
 val IncomeGreenLight = IncomeGreenContainer
-val IncomeGreenDark = IncomeGreen
+val IncomeGreenDark = IncomeTextLight
 val ExpenseRedLight = ExpenseRedContainer
-val ExpenseRedDark = ExpenseRed
+val ExpenseRedDark = ExpenseTextLight
 val BalanceYellowLight = Color(0xFFFFF8E1)
-val BalanceYellowDark = Color(0xFFF5A623)
+val BalanceYellowDark = TraceAmberOnContainer
 
 // Trace 黑色大卡片
 val PrimaryCardBackground = SurfaceTileDark1

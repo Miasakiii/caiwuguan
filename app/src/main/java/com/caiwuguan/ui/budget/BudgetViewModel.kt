@@ -3,8 +3,6 @@ package com.caiwuguan.ui.budget
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.caiwuguan.data.db.dao.BillDao
-import com.caiwuguan.data.db.dao.BudgetDao
-import com.caiwuguan.data.db.entity.BudgetEntity
 import com.caiwuguan.domain.model.Budget
 import com.caiwuguan.domain.model.Category
 import com.caiwuguan.domain.repository.BudgetRepository
@@ -49,6 +47,9 @@ class BudgetViewModel @Inject constructor(
 
     private val _editingBudget = MutableStateFlow<Budget?>(null)
     val editingBudget: StateFlow<Budget?> = _editingBudget.asStateFlow()
+
+    private val _isSaving = MutableStateFlow(false)
+    val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
 
     val budgets: StateFlow<List<BudgetItem>> = combine(
         _selectedYear,
@@ -104,17 +105,27 @@ class BudgetViewModel @Inject constructor(
     }
 
     fun saveBudget(category: Category, amount: Long) {
+        if (amount <= 0L || _isSaving.value) return
+
+        // 在挂起前快照状态，避免查询/保存期间用户取消对话框导致编辑态丢失。
+        val editing = _editingBudget.value
+        val budget = Budget(
+            id = editing?.id ?: 0,
+            category = category,
+            amount = amount,
+            year = _selectedYear.value,
+            month = _selectedMonth.value,
+            createdAt = editing?.createdAt ?: System.currentTimeMillis()
+        )
+
+        _isSaving.value = true
         viewModelScope.launch {
-            val existing = budgetRepository.getByPeriod(_selectedYear.value, _selectedMonth.value)
-            // TODO: 查找现有预算并更新，或插入新预算
-            val budget = Budget(
-                category = category,
-                amount = amount,
-                year = _selectedYear.value,
-                month = _selectedMonth.value
-            )
-            budgetRepository.insert(budget)
-            dismissDialog()
+            try {
+                budgetRepository.save(budget)
+                dismissDialog()
+            } finally {
+                _isSaving.value = false
+            }
         }
     }
 

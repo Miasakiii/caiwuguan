@@ -1,4 +1,5 @@
 package com.caiwuguan.ui.stats
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,15 +15,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.caiwuguan.domain.model.MonthlySummary
+import com.caiwuguan.ui.common.AnimatedAmount
+
+/**
+ * 月报表：全年各月收支结余 + 平均行。
+ * [selectedMonth]（1-12）对应的行加粗，方便在一整年的数据里定位当前查看的月份。
+ */
 @Composable
 fun MonthlyReportTable(
     summaries: List<MonthlySummary>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selectedMonth: Int? = null
 ) {
     Card(
         modifier = modifier
@@ -48,9 +56,10 @@ fun MonthlyReportTable(
                 thickness = 0.5.dp,
                 color = MaterialTheme.colorScheme.outlineVariant
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             // 数据行（倒序显示，最近月份在前）
             summaries.sortedByDescending { it.month }.forEach { summary ->
+                val isSelected = summary.month == selectedMonth
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -58,13 +67,14 @@ fun MonthlyReportTable(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TableCellText("${summary.month}月", Modifier.weight(1f), isLabel = true)
-                    TableCellText(formatAmount(summary.income), Modifier.weight(1.2f))
-                    TableCellText(formatAmount(summary.expense), Modifier.weight(1.2f))
-                    TableCellText(
-                        formatAmount(summary.balance),
+                    TableCellText("${summary.month}月", Modifier.weight(1f), isLabel = true, isBold = isSelected)
+                    TableCellAmount(summary.income, Modifier.weight(1.2f), isBold = isSelected)
+                    TableCellAmount(summary.expense, Modifier.weight(1.2f), isBold = isSelected)
+                    TableCellAmount(
+                        summary.balance,
                         Modifier.weight(1.2f),
-                        isPositive = summary.balance >= 0
+                        isNegative = summary.balance < 0,
+                        isBold = isSelected
                     )
                 }
             }
@@ -84,18 +94,14 @@ fun MonthlyReportTable(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TableCellText("平均", Modifier.weight(1f), isLabel = true, isBold = true)
-                TableCellText(formatAmount(avgIncome), Modifier.weight(1.2f), isBold = true)
-                TableCellText(formatAmount(avgExpense), Modifier.weight(1.2f), isBold = true)
-                TableCellText(
-                    formatAmount(avgBalance),
-                    Modifier.weight(1.2f),
-                    isPositive = avgBalance >= 0,
-                    isBold = true
-                )
+                TableCellAmount(avgIncome, Modifier.weight(1.2f), isBold = true)
+                TableCellAmount(avgExpense, Modifier.weight(1.2f), isBold = true)
+                TableCellAmount(avgBalance, Modifier.weight(1.2f), isNegative = avgBalance < 0, isBold = true)
             }
         }
     }
 }
+
 @Composable
 private fun TableHeaderText(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -106,12 +112,12 @@ private fun TableHeaderText(text: String, modifier: Modifier = Modifier) {
         modifier = modifier
     )
 }
+
 @Composable
 private fun TableCellText(
     text: String,
     modifier: Modifier = Modifier,
     isLabel: Boolean = false,
-    isPositive: Boolean = true,
     isBold: Boolean = false
 ) {
     Text(
@@ -122,15 +128,30 @@ private fun TableCellText(
             MaterialTheme.typography.bodySmall
         },
         fontWeight = if (isBold) FontWeight.SemiBold else FontWeight.Normal,
-        color = when {
-            isLabel -> MaterialTheme.colorScheme.onSurface
-            !isPositive -> MaterialTheme.colorScheme.error
-            else -> MaterialTheme.colorScheme.onSurface
-        },
+        color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
         modifier = modifier
     )
 }
-private fun formatAmount(amount: Long): String {
-    return "¥%.2f".format(amount / 100.0)
+
+/** 金额单元格：放不下时自动缩小字号，避免大金额折行 */
+@Composable
+private fun TableCellAmount(
+    cents: Long,
+    modifier: Modifier = Modifier,
+    isNegative: Boolean = false,
+    isBold: Boolean = false
+) {
+    AnimatedAmount(
+        cents = cents,
+        // 负数结余由格式化函数输出为 "-¥1.00"，与账单行的符号位置一致
+        prefix = "¥",
+        color = if (isNegative) MaterialTheme.colorScheme.error else Color.Unspecified,
+        style = MaterialTheme.typography.bodySmall.copy(
+            fontWeight = if (isBold) FontWeight.SemiBold else FontWeight.Normal,
+            textAlign = TextAlign.Center
+        ),
+        autoSize = true,
+        modifier = modifier.fillMaxWidth()
+    )
 }

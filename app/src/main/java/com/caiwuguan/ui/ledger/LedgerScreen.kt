@@ -1,20 +1,19 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.caiwuguan.ui.ledger
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -22,7 +21,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +29,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,14 +37,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.caiwuguan.domain.model.Ledger
+import com.caiwuguan.ui.common.AccentFloatingActionButton
+import com.caiwuguan.ui.common.BackTopBar
+import com.caiwuguan.ui.common.EmptyState
 
-@OptIn(ExperimentalMaterial3Api::class)
+// ============================================================
+// 财务官 — 账本管理
+//   卡片、悬浮按钮、空状态与其它页面统一；默认账本用淡蓝底标识。
+// ============================================================
+
 @Composable
 fun LedgerScreen(
     navController: NavHostController,
@@ -59,52 +62,30 @@ fun LedgerScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("账本管理") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
-                    }
-                }
-            )
+            BackTopBar(title = "账本管理", onBack = { navController.popBackStack() })
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { viewModel.showAddDialog() }) {
-                Icon(Icons.Outlined.Add, contentDescription = "添加账本")
-            }
-        }
+            AccentFloatingActionButton(onClick = { viewModel.showAddDialog() }, contentDescription = "添加账本")
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         if (ledgers.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "暂无账本",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "点击右下角按钮添加账本",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            EmptyState(
+                modifier = Modifier.padding(paddingValues),
+                message = "还没有账本，添加一个开始管理",
+                actionLabel = "添加账本",
+                onActionClick = { viewModel.showAddDialog() }
+            )
         } else {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)
             ) {
-                item { Spacer(Modifier.height(8.dp)) }
-                items(ledgers) { ledger ->
+                items(ledgers, key = { it.id }) { ledger ->
                     LedgerItemCard(
                         ledger = ledger,
                         onSetDefault = { viewModel.setDefault(ledger) },
@@ -112,7 +93,6 @@ fun LedgerScreen(
                         onDelete = { viewModel.deleteLedger(ledger) }
                     )
                 }
-                item { Spacer(Modifier.height(16.dp)) }
             }
         }
     }
@@ -137,18 +117,20 @@ private fun LedgerItemCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = if (ledger.isDefault) {
                 MaterialTheme.colorScheme.primaryContainer
             } else {
-                MaterialTheme.colorScheme.surfaceVariant
+                MaterialTheme.colorScheme.surface
             }
-        )
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {

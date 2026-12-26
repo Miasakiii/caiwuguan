@@ -1,48 +1,41 @@
 package com.caiwuguan.ui.bill
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.caiwuguan.domain.model.BillType
-import com.caiwuguan.domain.model.Category
+import com.caiwuguan.R
+import com.caiwuguan.ui.common.BackTopBar
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+// ============================================================
+// 财务官 — 编辑账单页
+//   与记账页共用 BillForm；多一个"删除账单"（二次确认），日期可改且保留原时间。
+// ============================================================
+
 @Composable
 fun BillEditScreen(
     navController: NavHostController,
@@ -51,107 +44,93 @@ fun BillEditScreen(
 ) {
     LaunchedEffect(billId) { viewModel.loadBill(billId) }
 
+    val bill by viewModel.bill.collectAsState()
     val amount by viewModel.amount.collectAsState()
     val type by viewModel.type.collectAsState()
     val category by viewModel.category.collectAsState()
     val merchant by viewModel.merchant.collectAsState()
     val note by viewModel.note.collectAsState()
+    val timestamp by viewModel.timestamp.collectAsState()
     val saved by viewModel.saved.collectAsState()
+    var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(saved) { if (saved) navController.popBackStack() }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("编辑账单") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
-                    }
-                }
-            )
-        }
+            BackTopBar(title = "编辑账单", onBack = { navController.popBackStack() })
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .verticalScroll(rememberScrollState())
         ) {
-            Spacer(Modifier.height(8.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("类型: ", style = MaterialTheme.typography.titleSmall)
-                Switch(
-                    checked = type == BillType.INCOME,
-                    onCheckedChange = { viewModel.toggleType() }
+            if (bill == null) {
+                // 账单异步加载中
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 96.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                BillForm(
+                    amount = amount,
+                    type = type,
+                    category = category,
+                    merchant = merchant,
+                    note = note,
+                    timestamp = timestamp,
+                    onAmountChange = viewModel::updateAmount,
+                    onToggleType = viewModel::toggleType,
+                    onCategoryChange = viewModel::updateCategory,
+                    onMerchantChange = viewModel::updateMerchant,
+                    onNoteChange = viewModel::updateNote,
+                    onDateChange = viewModel::updateDate
                 )
-                Text(if (type == BillType.EXPENSE) "支出" else "收入")
+
+                Spacer(Modifier.height(24.dp))
+                PrimaryActionButton(
+                    text = "保存修改",
+                    enabled = amount.toValidCents() != null,
+                    onClick = viewModel::saveBill,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+                Spacer(Modifier.height(12.dp))
+                // 删除是不可撤销的操作，先二次确认
+                DestructiveActionButton(
+                    text = "删除这笔账单",
+                    onClick = { showDeleteConfirm = true },
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+                Spacer(Modifier.height(32.dp))
             }
+        }
+    }
 
-            OutlinedTextField(
-                value = amount,
-                onValueChange = { viewModel.updateAmount(it) },
-                label = { Text("金额 (元)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text("分类", style = MaterialTheme.typography.titleSmall)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Category.entries.forEach { cat ->
-                    FilterChip(
-                        selected = category == cat,
-                        onClick = { viewModel.updateCategory(cat) },
-                        label = { Text(cat.displayName) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Category.getMaterialIcon(cat),
-                                contentDescription = cat.displayName,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    )
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(stringResource(R.string.confirm_delete)) },
+            text = { Text(stringResource(R.string.confirm_delete_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirm = false
+                    viewModel.deleteBill()
+                }) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(stringResource(R.string.cancel))
                 }
             }
-
-            OutlinedTextField(
-                value = merchant,
-                onValueChange = { viewModel.updateMerchant(it) },
-                label = { Text("商户") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = note,
-                onValueChange = { viewModel.updateNote(it) },
-                label = { Text("备注") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Button(
-                onClick = { viewModel.saveBill() },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("保存")
-            }
-
-            Button(
-                onClick = { viewModel.deleteBill() },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
-            ) {
-                Text("删除", color = Color.White)
-            }
-
-            Spacer(Modifier.height(16.dp))
-        }
+        )
     }
 }

@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.TrendingDown
-import androidx.compose.material.icons.outlined.TrendingUp
+import androidx.compose.material.icons.automirrored.outlined.TrendingDown
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -23,15 +23,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.caiwuguan.domain.model.Category
 import com.caiwuguan.domain.model.CategoryStatWithComparison
 import com.caiwuguan.ui.common.AmountText
+import com.caiwuguan.ui.common.AnimatedAmount
 import com.caiwuguan.ui.common.CategoryColors
 import com.caiwuguan.domain.model.BillType
+import com.caiwuguan.ui.theme.expenseTextColor
+import com.caiwuguan.ui.theme.incomeTextColor
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.pie.PieChart
 import com.patrykandpatrick.vico.compose.pie.PieChartHost
@@ -104,13 +106,19 @@ fun CategoryReportCard(
                     modelProducer = modelProducer,
                     modifier = Modifier.size(180.dp),
                 )
+                // 环心叠层：本月总支出
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "支出比例",
+                        text = "总支出",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    AmountText(totalAmount, BillType.EXPENSE)
+                    AnimatedAmount(
+                        cents = totalAmount,
+                        color = expenseTextColor(),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        autoSize = true
+                    )
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -157,35 +165,37 @@ private fun CategoryReportItem(stat: CategoryStatWithComparison) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            // 环比变化
-            val hasPrevious = stat.previousTotal > 0
-            if (hasPrevious) {
-                val isIncrease = stat.monthOverMonthChange > 0
-                val changeText = if (isIncrease) "+" else ""
-                val changeRateText = stat.monthOverMonthRate?.let { rate ->
-                    val rateStr = "${(rate * 100).roundToInt()}%"
-                    if (rate > 0) "+$rateStr" else rateStr
-                } ?: "新增"
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = if (isIncrease) Icons.Outlined.TrendingUp else Icons.Outlined.TrendingDown,
-                        contentDescription = null,
-                        tint = if (isIncrease) Color(0xFFFF3B30) else Color(0xFF34C759),
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Spacer(Modifier.width(2.dp))
-                    Text(
-                        text = "$changeRateText",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isIncrease) Color(0xFFFF3B30) else Color(0xFF34C759)
-                    )
+            // 环比变化：上涨标红（支出变多）、下降标绿，新增/持平为中性灰
+            val change = stat.monthOverMonthChange
+            val rateText = stat.monthOverMonthRate?.let { rate ->
+                val percentage = "${(rate * 100).roundToInt()}%"
+                if (rate > 0) "+$percentage" else percentage
+            }
+            when {
+                stat.previousTotal <= 0L -> ComparisonLabel("新增")
+                change == 0L || rateText == null -> ComparisonLabel("与上月持平")
+                else -> {
+                    val isIncrease = change > 0
+                    val changeColor = if (isIncrease) expenseTextColor() else incomeTextColor()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = if (isIncrease) {
+                                Icons.AutoMirrored.Outlined.TrendingUp
+                            } else {
+                                Icons.AutoMirrored.Outlined.TrendingDown
+                            },
+                            contentDescription = null,
+                            tint = changeColor,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(Modifier.width(2.dp))
+                        Text(
+                            text = rateText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = changeColor
+                        )
+                    }
                 }
-            } else {
-                Text(
-                    text = "新增",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
         // 金额
@@ -193,4 +203,13 @@ private fun CategoryReportItem(stat: CategoryStatWithComparison) {
             AmountText(stat.total, BillType.EXPENSE)
         }
     }
+}
+
+@Composable
+private fun ComparisonLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }

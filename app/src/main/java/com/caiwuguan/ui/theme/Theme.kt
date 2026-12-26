@@ -1,6 +1,7 @@
 package com.caiwuguan.ui.theme
 
 import android.app.Activity
+import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -44,6 +45,17 @@ private val LightColorScheme = lightColorScheme(
     onSurfaceVariant = OnSurfaceVariant,
     outline = Outline,
     outlineVariant = OutlineVariant,
+    // 弹窗、日期选择器、菜单等 Material3 组件用的是 surfaceContainer* 色阶；
+    // 不定义的话会落回默认的紫灰色阶，和这套中性灰不搭。
+    surfaceDim = Hairline,
+    surfaceBright = CanvasWhite,
+    surfaceContainerLowest = CanvasWhite,
+    surfaceContainerLow = Color(0xFFF7F7FA),
+    surfaceContainer = CanvasParchment,
+    surfaceContainerHigh = Color(0xFFECECEF),
+    surfaceContainerHighest = Hairline,
+    // 不要按主色给高层级表面染色，保持中性灰
+    surfaceTint = Color.Transparent,
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -71,6 +83,14 @@ private val DarkColorScheme = darkColorScheme(
     onSurfaceVariant = DarkOnSurfaceVariant,
     outline = DarkOutline,
     outlineVariant = DarkOutlineVariant,
+    surfaceDim = SurfaceBlack,
+    surfaceBright = Color(0xFF3A3A3C),
+    surfaceContainerLowest = SurfaceBlack,
+    surfaceContainerLow = Color(0xFF141416),
+    surfaceContainer = SurfaceTileDark1,
+    surfaceContainerHigh = Color(0xFF26262A),
+    surfaceContainerHighest = Color(0xFF303034),
+    surfaceTint = Color.Transparent,
 )
 
 // ============================================================
@@ -103,14 +123,20 @@ fun CaiwuguanTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as Activity).window
-            // 状态栏透明沉浸
-            @Suppress("DEPRECATION")
-            window.statusBarColor = Color.Transparent.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-            // 导航栏透明
-            @Suppress("DEPRECATION")
-            window.navigationBarColor = Color.Transparent.toArgb()
+            val activity = generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }
+                .filterIsInstance<Activity>()
+                .firstOrNull()
+            if (activity != null) {
+                val window = activity.window
+                val insetsController = WindowCompat.getInsetsController(window, view)
+                // 状态栏与导航栏透明沉浸，图标随深浅色自适应
+                @Suppress("DEPRECATION")
+                window.statusBarColor = Color.Transparent.toArgb()
+                insetsController.isAppearanceLightStatusBars = !darkTheme
+                @Suppress("DEPRECATION")
+                window.navigationBarColor = Color.Transparent.toArgb()
+                insetsController.isAppearanceLightNavigationBars = !darkTheme
+            }
         }
     }
 

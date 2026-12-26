@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import javax.inject.Inject
+import com.caiwuguan.util.DateUtils
 
 @HiltViewModel
 class AddBillViewModel @Inject constructor(
@@ -64,12 +65,16 @@ class AddBillViewModel @Inject constructor(
     val hasApiKey: Boolean
         get() = apiKeyManager.hasApiKey()
 
-    fun updateAmount(value: String) { _amount.value = value }
+    fun updateAmount(value: String) { _amount.value = sanitizeAmountInput(value) }
     fun toggleType() { _type.value = if (_type.value == BillType.EXPENSE) BillType.INCOME else BillType.EXPENSE }
     fun updateCategory(value: Category) { _category.value = value }
     fun updateMerchant(value: String) { _merchant.value = value }
     fun updateNote(value: String) { _note.value = value }
-    fun updateTimestamp(value: Long) { _timestamp.value = value }
+
+    /** 用户在日期选择器里选了新日期：只换日期，保留当前的时间 */
+    fun updateDate(pickerUtcMillis: Long) {
+        _timestamp.value = DateUtils.withDateOf(_timestamp.value, pickerUtcMillis)
+    }
     fun updateNlInput(value: String) { _nlInput.value = value }
 
     fun parseNaturalLanguage() {
@@ -101,7 +106,7 @@ class AddBillViewModel @Inject constructor(
         val data = _nlResult.value ?: return
 
         // 填充表单
-        _amount.value = String.format("%.2f", data.amount / 100.0)
+        _amount.value = centsToInput(data.amount)
         _type.value = data.type
         _category.value = data.category
         _merchant.value = data.merchant

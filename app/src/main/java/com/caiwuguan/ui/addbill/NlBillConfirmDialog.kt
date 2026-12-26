@@ -20,6 +20,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.caiwuguan.domain.model.BillType
 import com.caiwuguan.domain.model.Category
+import com.caiwuguan.ui.theme.expenseTextColor
+import com.caiwuguan.ui.theme.incomeTextColor
+import com.caiwuguan.util.AmountFormat
 
 data class NlBillData(
     val amount: Long,
@@ -50,16 +53,12 @@ fun NlBillConfirmDialog(
                         modifier = Modifier.padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        val isExpense = billData.type == BillType.EXPENSE
                         Text(
-                            text = if (billData.type == BillType.EXPENSE) "-¥${String.format("%.2f", billData.amount / 100.0)}"
-                            else "+¥${String.format("%.2f", billData.amount / 100.0)}",
+                            text = AmountFormat.formatWithSymbol(billData.amount, if (isExpense) "-¥" else "+¥"),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (billData.type == BillType.EXPENSE) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            }
+                            color = if (isExpense) expenseTextColor() else incomeTextColor()
                         )
                     }
                 }
