@@ -25,17 +25,17 @@ class Deduplicator @Inject constructor(
             )
         }
 
-        // 模糊匹配（±5 分钟）
+        // 模糊匹配（同源同收支类型，±5 分钟）
         val windowMs = 5 * 60 * 1000L
         val fuzzyId = deduplicationRepository.findDuplicate(
-            bill.source.name, bill.amount, bill.merchant,
+            bill.source.name, bill.type.name, bill.amount, bill.merchant,
             bill.timestamp - windowMs, bill.timestamp + windowMs
         )
         if (fuzzyId != null) return DuplicateCheckResult.Duplicate(
             DuplicateCheckResult.MatchType.FUZZY, fuzzyId
         )
 
-        // 宽松匹配（同一天，跨来源）
+        // 宽松匹配（同一天、同收支类型、跨来源）
         val cal = Calendar.getInstance().apply {
             timeInMillis = bill.timestamp
             set(Calendar.HOUR_OF_DAY, 0)
@@ -46,7 +46,9 @@ class Deduplicator @Inject constructor(
         val dayStart = cal.timeInMillis
         cal.add(Calendar.DAY_OF_MONTH, 1)
         val dayEnd = cal.timeInMillis
-        val looseId = deduplicationRepository.findLooseDuplicate(bill.amount, bill.merchant, dayStart, dayEnd)
+        val looseId = deduplicationRepository.findLooseDuplicate(
+            bill.source.name, bill.type.name, bill.amount, bill.merchant, dayStart, dayEnd
+        )
         if (looseId != null) return DuplicateCheckResult.Duplicate(
             DuplicateCheckResult.MatchType.LOOSE, looseId
         )

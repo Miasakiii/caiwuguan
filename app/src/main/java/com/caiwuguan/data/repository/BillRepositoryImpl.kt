@@ -26,6 +26,9 @@ class BillRepositoryImpl @Inject constructor(
     override fun getRecentBills(limit: Int): Flow<List<Bill>> =
         billDao.getRecent(limit).map { list -> list.map { it.toDomain() } }
 
+    override fun getRecentBills(limit: Int, start: Long, end: Long): Flow<List<Bill>> =
+        billDao.getRecentByDateRange(limit, start, end).map { list -> list.map { it.toDomain() } }
+
     override fun getBillById(id: Long): Flow<Bill?> =
         billDao.getById(id).map { it?.toDomain() }
 

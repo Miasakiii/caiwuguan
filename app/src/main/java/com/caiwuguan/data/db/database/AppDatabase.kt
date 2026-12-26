@@ -81,7 +81,7 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
                         MIGRATION_8_9
                     )
-                    .fallbackToDestructiveMigration(false)
+                    // 初始提交即为数据库 v2，v1 从未发布；缺少迁移路径时必须明确失败，不能静默清库。
                     .build()
                 INSTANCE = instance
                 instance

@@ -291,4 +291,124 @@ class DateUtilsTest {
         val result = DateUtils.getMonthsBetween(start, end)
         assertTrue(result.isEmpty())
     }
+
+    // ========== formatDayHeader ==========
+
+    @Test
+    fun `formatDayHeader prefixes 今天 for today`() {
+        assertTrue(DateUtils.formatDayHeader(System.currentTimeMillis()).startsWith("今天 · "))
+    }
+
+    @Test
+    fun `formatDayHeader prefixes 昨天 for yesterday`() {
+        val yesterday = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, -1)
+            set(Calendar.HOUR_OF_DAY, 12)
+        }.timeInMillis
+        assertTrue(DateUtils.formatDayHeader(yesterday).startsWith("昨天 · "))
+    }
+
+    @Test
+    fun `formatDayHeader has no prefix for older dates`() {
+        val older = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, -10)
+            set(Calendar.HOUR_OF_DAY, 12)
+        }.timeInMillis
+        assertFalse(DateUtils.formatDayHeader(older).startsWith("今天"))
+        assertFalse(DateUtils.formatDayHeader(older).startsWith("昨天"))
+    }
+
+    // ========== isYesterday / formatFriendlyDate ==========
+
+    @Test
+    fun `isYesterday returns true for previous day`() {
+        val yesterday = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, -1)
+            set(Calendar.HOUR_OF_DAY, 12)
+            set(Calendar.MINUTE, 0)
+        }.timeInMillis
+
+        assertTrue(DateUtils.isYesterday(yesterday))
+        assertEquals("昨天", DateUtils.formatFriendlyDate(yesterday))
+    }
+
+    @Test
+    fun `isYesterday returns false for today`() {
+        assertFalse(DateUtils.isYesterday(System.currentTimeMillis()))
+    }
+
+    @Test
+    fun `formatFriendlyDate returns M月d日 within the same year`() {
+        // 1 月初时"今年的日期"可能恰好是今天或昨天，这种边界下跳过
+        val now = Calendar.getInstance()
+        org.junit.Assume.assumeFalse(
+            now.get(Calendar.MONTH) == Calendar.JANUARY && now.get(Calendar.DAY_OF_MONTH) <= 3
+        )
+        val earlierThisYear = Calendar.getInstance().apply {
+            set(now.get(Calendar.YEAR), Calendar.JANUARY, 2, 12, 0, 0)
+        }.timeInMillis
+
+        assertEquals("1月2日", DateUtils.formatFriendlyDate(earlierThisYear))
+    }
+
+    @Test
+    fun `formatFriendlyDate includes year for other years`() {
+        val date = Calendar.getInstance().apply {
+            set(2020, Calendar.JANUARY, 2, 12, 0, 0)
+        }.timeInMillis
+
+        assertEquals("2020年1月2日", DateUtils.formatFriendlyDate(date))
+    }
+
+    // ========== toPickerMillis / withDateOf ==========
+
+    @Test
+    fun `picker round trip keeps the same instant`() {
+        val original = Calendar.getInstance().apply {
+            set(2025, Calendar.JUNE, 15, 14, 30, 45)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+        assertEquals(original, DateUtils.withDateOf(original, DateUtils.toPickerMillis(original)))
+    }
+
+    @Test
+    fun `withDateOf changes the date but keeps time of day`() {
+        val original = Calendar.getInstance().apply {
+            set(2025, Calendar.JUNE, 15, 14, 30, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val otherDay = Calendar.getInstance().apply {
+            set(2025, Calendar.JULY, 1, 3, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+        val result = DateUtils.withDateOf(original, DateUtils.toPickerMillis(otherDay))
+        val cal = Calendar.getInstance().apply { timeInMillis = result }
+
+        assertEquals(Calendar.JULY, cal.get(Calendar.MONTH))
+        assertEquals(1, cal.get(Calendar.DAY_OF_MONTH))
+        assertEquals(14, cal.get(Calendar.HOUR_OF_DAY))
+        assertEquals(30, cal.get(Calendar.MINUTE))
+    }
+
+    @Test
+    fun `withDateOf maps UTC midnight to local date start when time is midnight`() {
+        // DatePicker 对 2025-06-15 的返回值是 UTC 零点；原有时间是 00:00 时结果应为本地 6 月 15 日零点
+        val midnightSomeDay = Calendar.getInstance().apply {
+            set(2025, Calendar.MARCH, 20, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val pickerUtcMidnight = java.time.LocalDate.of(2025, 6, 15)
+            .atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+
+        val result = DateUtils.withDateOf(midnightSomeDay, pickerUtcMidnight)
+        val cal = Calendar.getInstance().apply { timeInMillis = result }
+
+        assertEquals(2025, cal.get(Calendar.YEAR))
+        assertEquals(Calendar.JUNE, cal.get(Calendar.MONTH))
+        assertEquals(15, cal.get(Calendar.DAY_OF_MONTH))
+        assertEquals(0, cal.get(Calendar.HOUR_OF_DAY))
+        assertEquals(0, cal.get(Calendar.MINUTE))
+    }
 }

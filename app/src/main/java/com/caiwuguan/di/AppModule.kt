@@ -101,8 +101,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideBudgetRepository(dao: BudgetDao): BudgetRepository =
-        BudgetRepositoryImpl(dao)
+    fun provideBudgetRepository(db: AppDatabase): BudgetRepository =
+        BudgetRepositoryImpl(db)
 
     @Provides
     @Singleton

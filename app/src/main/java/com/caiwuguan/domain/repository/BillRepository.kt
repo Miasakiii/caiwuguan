@@ -15,6 +15,8 @@ interface BillRepository {
 
     fun getRecentBills(limit: Int = 5): Flow<List<Bill>>
 
+    fun getRecentBills(limit: Int, start: Long, end: Long): Flow<List<Bill>>
+
     fun getBillById(id: Long): Flow<Bill?>
 
     fun getBillsByDateRange(start: Long, end: Long): Flow<List<Bill>>

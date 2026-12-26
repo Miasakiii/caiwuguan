@@ -51,8 +51,8 @@ class DeduplicatorTest {
             amount = 1000L,
             merchant = "星巴克"
         )
-        coEvery { deduplicationRepository.findDuplicate(any(), any(), any(), any(), any()) } returns null
-        coEvery { deduplicationRepository.findLooseDuplicate(any(), any(), any(), any()) } returns null
+        coEvery { deduplicationRepository.findDuplicate(any(), any(), any(), any(), any(), any()) } returns null
+        coEvery { deduplicationRepository.findLooseDuplicate(any(), any(), any(), any(), any(), any()) } returns null
 
         // Act
         val result = deduplicator.check(bill)
@@ -75,7 +75,9 @@ class DeduplicatorTest {
             merchant = "星巴克",
             timestamp = timestamp
         )
-        coEvery { deduplicationRepository.findDuplicate("WECHAT", 3200L, "星巴克", any(), any()) } returns 99L
+        coEvery {
+            deduplicationRepository.findDuplicate("WECHAT", "EXPENSE", 3200L, "星巴克", any(), any())
+        } returns 99L
 
         // Act
         val result = deduplicator.check(bill)
@@ -88,19 +90,22 @@ class DeduplicatorTest {
     }
 
     @Test
-    fun `fuzzy match checks correct time window`() = runTest {
+    fun `fuzzy match checks correct time window and bill type`() = runTest {
         // Arrange
         val timestamp = 1000000L
         val windowMs = 5 * 60 * 1000L
         val bill = createBill(
             source = PaymentSource.ALIPAY,
+            type = BillType.INCOME,
             transactionId = null,
             amount = 5000L,
             merchant = "肯德基",
             timestamp = timestamp
         )
         coEvery {
-            deduplicationRepository.findDuplicate("ALIPAY", 5000L, "肯德基", timestamp - windowMs, timestamp + windowMs)
+            deduplicationRepository.findDuplicate(
+                "ALIPAY", "INCOME", 5000L, "肯德基", timestamp - windowMs, timestamp + windowMs
+            )
         } returns 1L
 
         // Act
@@ -108,11 +113,13 @@ class DeduplicatorTest {
 
         // Assert
         coVerify {
-            deduplicationRepository.findDuplicate("ALIPAY", 5000L, "肯德基", timestamp - windowMs, timestamp + windowMs)
+            deduplicationRepository.findDuplicate(
+                "ALIPAY", "INCOME", 5000L, "肯德基", timestamp - windowMs, timestamp + windowMs
+            )
         }
     }
 
-    // ========== 宽松匹配（同一天）==========
+    // ========== 宽松匹配（同一天，跨来源，同收支类型）==========
 
     @Test
     fun `loose match on same day different source`() = runTest {
@@ -131,7 +138,7 @@ class DeduplicatorTest {
             merchant = "星巴克",
             timestamp = today
         )
-        coEvery { deduplicationRepository.findDuplicate(any(), any(), any(), any(), any()) } returns null
+        coEvery { deduplicationRepository.findDuplicate(any(), any(), any(), any(), any(), any()) } returns null
 
         val cal = Calendar.getInstance().apply {
             timeInMillis = today
@@ -144,7 +151,9 @@ class DeduplicatorTest {
         cal.add(Calendar.DAY_OF_MONTH, 1)
         val dayEnd = cal.timeInMillis
 
-        coEvery { deduplicationRepository.findLooseDuplicate(1000L, "星巴克", dayStart, dayEnd) } returns 77L
+        coEvery {
+            deduplicationRepository.findLooseDuplicate("ALIPAY", "EXPENSE", 1000L, "星巴克", dayStart, dayEnd)
+        } returns 77L
 
         // Act
         val result = deduplicator.check(bill)
@@ -168,8 +177,8 @@ class DeduplicatorTest {
             merchant = "新商户",
             timestamp = 1718500000000L
         )
-        coEvery { deduplicationRepository.findDuplicate(any(), any(), any(), any(), any()) } returns null
-        coEvery { deduplicationRepository.findLooseDuplicate(any(), any(), any(), any()) } returns null
+        coEvery { deduplicationRepository.findDuplicate(any(), any(), any(), any(), any(), any()) } returns null
+        coEvery { deduplicationRepository.findLooseDuplicate(any(), any(), any(), any(), any(), any()) } returns null
 
         // Act
         val result = deduplicator.check(bill)
@@ -191,7 +200,7 @@ class DeduplicatorTest {
             merchant = "星巴克"
         )
         coEvery { deduplicationRepository.findByTransactionId("WECHAT", "TXN001") } returns 1L
-        coEvery { deduplicationRepository.findDuplicate(any(), any(), any(), any(), any()) } returns 2L
+        coEvery { deduplicationRepository.findDuplicate(any(), any(), any(), any(), any(), any()) } returns 2L
 
         // Act
         val result = deduplicator.check(bill)
@@ -199,7 +208,7 @@ class DeduplicatorTest {
         // Assert
         assertTrue(result is DuplicateCheckResult.Duplicate)
         assertEquals(DuplicateCheckResult.MatchType.EXACT, (result as DuplicateCheckResult.Duplicate).matchType)
-        coVerify(exactly = 0) { deduplicationRepository.findDuplicate(any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { deduplicationRepository.findDuplicate(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -212,7 +221,7 @@ class DeduplicatorTest {
             merchant = "星巴克",
             timestamp = 1718500000000L
         )
-        coEvery { deduplicationRepository.findDuplicate(any(), any(), any(), any(), any()) } returns 10L
+        coEvery { deduplicationRepository.findDuplicate(any(), any(), any(), any(), any(), any()) } returns 10L
 
         // Act
         val result = deduplicator.check(bill)
@@ -220,13 +229,14 @@ class DeduplicatorTest {
         // Assert
         assertTrue(result is DuplicateCheckResult.Duplicate)
         assertEquals(DuplicateCheckResult.MatchType.FUZZY, (result as DuplicateCheckResult.Duplicate).matchType)
-        coVerify(exactly = 0) { deduplicationRepository.findLooseDuplicate(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { deduplicationRepository.findLooseDuplicate(any(), any(), any(), any(), any(), any()) }
     }
 
     // ========== 辅助方法 ==========
 
     private fun createBill(
         source: PaymentSource = PaymentSource.WECHAT,
+        type: BillType = BillType.EXPENSE,
         transactionId: String? = null,
         amount: Long = 1000L,
         merchant: String = "测试商户",
@@ -234,7 +244,7 @@ class DeduplicatorTest {
     ): Bill {
         return Bill(
             amount = amount,
-            type = BillType.EXPENSE,
+            type = type,
             category = Category.OTHER,
             merchant = merchant,
             source = source,

@@ -14,14 +14,14 @@ class DeduplicationRepositoryImpl @Inject constructor(
         billDao.findByTransactionId(source, transactionId)?.id
 
     override suspend fun findDuplicate(
-        source: String, amount: Long, merchant: String,
+        source: String, type: String, amount: Long, merchant: String,
         timeStart: Long, timeEnd: Long
     ): Long? =
-        billDao.findDuplicate(source, amount, merchant, timeStart, timeEnd)?.id
+        billDao.findDuplicate(source, type, amount, merchant, timeStart, timeEnd)?.id
 
     override suspend fun findLooseDuplicate(
-        amount: Long, merchant: String,
+        source: String, type: String, amount: Long, merchant: String,
         dayStart: Long, dayEnd: Long
     ): Long? =
-        billDao.findLooseDuplicate(amount, merchant, dayStart, dayEnd)?.id
+        billDao.findLooseDuplicate(source, type, amount, merchant, dayStart, dayEnd)?.id
 }

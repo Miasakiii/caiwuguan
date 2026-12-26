@@ -37,6 +37,20 @@ class WechatParserTest {
         assertEquals(3200L, success.amount)
         assertEquals(BillType.EXPENSE, success.type)
         assertEquals("星巴克", success.merchant)
+        assertEquals(Category.OTHER, success.category)
+        assertEquals(PaymentSource.WECHAT, success.source)
+    }
+
+    @Test
+    fun `parse standalone receipt notification returns income`() {
+        val result = parser.parse("微信支付收款 ¥25.00", "com.tencent.mm")
+
+        assertTrue(result is ParseResult.Success)
+        val success = result as ParseResult.Success
+        assertEquals(2500L, success.amount)
+        assertEquals(BillType.INCOME, success.type)
+        assertEquals("", success.merchant)
+        assertEquals(Category.OTHER, success.category)
         assertEquals(PaymentSource.WECHAT, success.source)
     }
 
@@ -49,6 +63,8 @@ class WechatParserTest {
         val success = result as ParseResult.Success
         assertEquals(2500L, success.amount)
         assertEquals(BillType.INCOME, success.type)
+        assertEquals(Category.OTHER, success.category)
+        assertEquals(PaymentSource.WECHAT, success.source)
     }
 
     @Test
@@ -105,6 +121,21 @@ class WechatParserTest {
         val result = parser.parse(text, "com.tencent.mm")
 
         assertTrue(result is ParseResult.Failure)
+    }
+
+    @Test
+    fun `parse non payment text with amount returns failure`() {
+        val result = parser.parse("你收到一条消息 ¥25.00", "com.tencent.mm")
+
+        assertTrue(result is ParseResult.Failure)
+    }
+
+    @Test
+    fun `parse zero amount returns success for service filtering`() {
+        val result = parser.parse("微信支付 ¥0.00", "com.tencent.mm")
+
+        assertTrue(result is ParseResult.Success)
+        assertEquals(0L, (result as ParseResult.Success).amount)
     }
 
     @Test

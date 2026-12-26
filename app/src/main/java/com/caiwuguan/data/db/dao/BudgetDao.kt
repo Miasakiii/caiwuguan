@@ -27,6 +27,12 @@ interface BudgetDao {
     @Query("SELECT * FROM budgets WHERE year = :year AND month = :month ORDER BY category")
     fun getByPeriod(year: Int, month: Int): Flow<List<BudgetEntity>>
 
+    @Query("SELECT * FROM budgets WHERE year = :year AND month = :month ORDER BY category")
+    suspend fun getByPeriodOnce(year: Int, month: Int): List<BudgetEntity>
+
+    @Query("DELETE FROM budgets WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
     @Query("SELECT * FROM budgets ORDER BY createdAt DESC")
     fun getAll(): Flow<List<BudgetEntity>>
 }

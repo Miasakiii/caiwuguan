@@ -13,6 +13,9 @@ interface BudgetRepository {
     suspend fun insert(budget: Budget): Long
     suspend fun update(budget: Budget)
     suspend fun delete(budget: Budget)
+
+    /** 在同一事务内完成新增、更新与分类冲突合并；budget.id 非 0 表示编辑。 */
+    suspend fun save(budget: Budget): Long
 }
 
 interface LedgerRepository {

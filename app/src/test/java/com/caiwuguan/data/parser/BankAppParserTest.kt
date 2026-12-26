@@ -41,6 +41,7 @@ class BankAppParserTest {
         val success = result as ParseResult.Success
         assertEquals(15800L, success.amount)
         assertEquals(BillType.EXPENSE, success.type)
+        assertEquals(Category.OTHER, success.category)
         assertEquals(PaymentSource.BANK_ICBC, success.source)
     }
 
@@ -116,5 +117,20 @@ class BankAppParserTest {
         val result = parser.parse(text, "com.icbc")
 
         assertTrue(result is ParseResult.Failure)
+    }
+
+    @Test
+    fun `non payment text with amount returns failure`() {
+        val result = parser.parse("您有一条新消息 ¥25.00", "com.icbc")
+
+        assertTrue(result is ParseResult.Failure)
+    }
+
+    @Test
+    fun `zero amount returns success for service filtering`() {
+        val result = parser.parse("消费 ¥0.00", "com.icbc")
+
+        assertTrue(result is ParseResult.Success)
+        assertEquals(0L, (result as ParseResult.Success).amount)
     }
 }

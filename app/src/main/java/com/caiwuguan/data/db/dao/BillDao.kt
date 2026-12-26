@@ -34,16 +34,23 @@ interface BillDao {
     @Query("SELECT * FROM bills ORDER BY timestamp DESC LIMIT :limit")
     fun getRecent(limit: Int = 5): Flow<List<BillEntity>>
 
+    @Query(
+        "SELECT * FROM bills " +
+        "WHERE timestamp BETWEEN :start AND :end " +
+        "ORDER BY timestamp DESC, id DESC LIMIT :limit"
+    )
+    fun getRecentByDateRange(limit: Int, start: Long, end: Long): Flow<List<BillEntity>>
+
     @Query("SELECT * FROM bills WHERE source = :source AND transactionId = :transactionId LIMIT 1")
     suspend fun findByTransactionId(source: String, transactionId: String): BillEntity?
 
     @Query(
         "SELECT * FROM bills " +
-        "WHERE source = :source AND amount = :amount AND merchant = :merchant " +
+        "WHERE source = :source AND type = :type AND amount = :amount AND merchant = :merchant " +
         "AND timestamp BETWEEN :timeStart AND :timeEnd LIMIT 1"
     )
     suspend fun findDuplicate(
-        source: String, amount: Long, merchant: String,
+        source: String, type: String, amount: Long, merchant: String,
         timeStart: Long, timeEnd: Long
     ): BillEntity?
 
@@ -70,11 +77,11 @@ interface BillDao {
 
     @Query(
         "SELECT * FROM bills " +
-        "WHERE amount = :amount AND merchant = :merchant " +
+        "WHERE type = :type AND source != :source AND amount = :amount AND merchant = :merchant " +
         "AND timestamp BETWEEN :timeStart AND :timeEnd LIMIT 1"
     )
     suspend fun findLooseDuplicate(
-        amount: Long, merchant: String,
+        source: String, type: String, amount: Long, merchant: String,
         timeStart: Long, timeEnd: Long
     ): BillEntity?
 

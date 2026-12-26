@@ -36,12 +36,17 @@ class AddBillUseCase @Inject constructor(
             return AddBillResult.Duplicate(checkResult.existingBillId)
         }
 
-        // 2. 商户分类学习
+        // 2. 商户分类学习（优先级：历史学习 > 解析器明确分类 > 规则引擎建议 > OTHER）
         val merchant = parseResult.merchant
         val suggestedCategory = if (merchant.isNotBlank()) {
             val existing = merchantCategoryRepository.getFavoriteCategory(merchant)
             if (existing != null) {
-                Category.entries.find { it.name == existing } ?: Category.OTHER
+                Category.entries.find { it.name == existing } ?: parseResult.category
+            } else if (parseResult.category != Category.OTHER) {
+                merchantCategoryRepository.insert(
+                    MerchantCategory(merchant = merchant, category = parseResult.category)
+                )
+                parseResult.category
             } else {
                 val cat = aiHelper.suggestCategory(merchant)
                 merchantCategoryRepository.insert(
@@ -50,7 +55,7 @@ class AddBillUseCase @Inject constructor(
                 cat
             }
         } else {
-            Category.OTHER
+            parseResult.category
         }
 
         // 3. 插入账单

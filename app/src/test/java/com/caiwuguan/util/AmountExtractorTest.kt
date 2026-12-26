@@ -36,6 +36,11 @@ class AmountExtractorTest {
     }
 
     @Test
+    fun `extract zero amount`() {
+        assertEquals(0L, AmountExtractor.extractAmount("消费 ¥0.00"))
+    }
+
+    @Test
     fun `extract amount returns null for no match`() {
         val result = AmountExtractor.extractAmount("没有金额的文本")
         assertNull(result)
@@ -51,6 +56,17 @@ class AmountExtractorTest {
     fun `extract merchant after give`() {
         val result = AmountExtractor.extractMerchant("你已转账 ¥100.00 给 张三")
         assertEquals("张三", result)
+    }
+
+    @Test
+    fun `extract merchant after consumption amount`() {
+        val result = AmountExtractor.extractMerchant("你有一笔消费 ¥38.50 美团外卖")
+        assertEquals("美团外卖", result)
+    }
+
+    @Test
+    fun `extract merchant returns null when amount has no trailing merchant`() {
+        assertNull(AmountExtractor.extractMerchant("付款 ¥25.00"))
     }
 
     @Test

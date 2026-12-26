@@ -21,7 +21,8 @@ sealed class ImportResult {
     data class Success(
         val importedCount: Int,
         val duplicateCount: Int,
-        val failedCount: Int
+        val failedCount: Int,
+        val skippedCount: Int = 0
     ) : ImportResult()
 
     data class Error(val message: String) : ImportResult()

@@ -5,29 +5,35 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.caiwuguan.data.db.dao.BillDao
 import com.caiwuguan.data.db.database.AppDatabase
-import com.caiwuguan.data.db.entity.BillEntity
+import com.caiwuguan.data.importer.AlipayCsvImporter
+import com.caiwuguan.data.importer.ImportResult
+import com.caiwuguan.data.importer.WechatCsvImporter
+import com.caiwuguan.data.parser.CategoryClassifier
+import com.caiwuguan.data.repository.BillRepositoryImpl
 import com.caiwuguan.data.repository.DeduplicationRepositoryImpl
-import com.caiwuguan.domain.model.Bill
 import com.caiwuguan.domain.model.BillType
 import com.caiwuguan.domain.model.Category
 import com.caiwuguan.domain.model.Deduplicator
-import com.caiwuguan.domain.model.DuplicateCheckResult
 import com.caiwuguan.domain.model.PaymentSource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayInputStream
+import java.io.InputStream
+import java.nio.charset.Charset
 
 @RunWith(AndroidJUnit4::class)
 class CsvImportTest {
 
     private lateinit var database: AppDatabase
     private lateinit var billDao: BillDao
-    private lateinit var deduplicator: Deduplicator
+    private lateinit var wechatImporter: WechatCsvImporter
+    private lateinit var alipayImporter: AlipayCsvImporter
 
     @Before
     fun setup() {
@@ -36,7 +42,11 @@ class CsvImportTest {
             AppDatabase::class.java
         ).allowMainThreadQueries().build()
         billDao = database.billDao()
-        deduplicator = Deduplicator(DeduplicationRepositoryImpl(billDao))
+        val categoryClassifier = CategoryClassifier()
+        val deduplicator = Deduplicator(DeduplicationRepositoryImpl(billDao))
+        val billRepository = BillRepositoryImpl(billDao)
+        wechatImporter = WechatCsvImporter(billRepository, categoryClassifier, deduplicator)
+        alipayImporter = AlipayCsvImporter(billRepository, categoryClassifier, deduplicator)
     }
 
     @After
@@ -45,146 +55,133 @@ class CsvImportTest {
     }
 
     @Test
-    fun importBillsWithoutDuplicates() = runTest {
-        val bills = listOf(
-            createTestBill(
-                amount = 1000L,
-                merchant = "星巴克",
-                source = PaymentSource.WECHAT,
-                timestamp = 1000L
-            ),
-            createTestBill(
-                amount = 2000L,
-                merchant = "肯德基",
-                source = PaymentSource.WECHAT,
-                timestamp = 2000L
-            ),
-            createTestBill(
-                amount = 3000L,
-                merchant = "美团",
-                source = PaymentSource.WECHAT,
-                timestamp = 3000L
-            )
+    fun wechatImporterHandlesUtf8BomAndPersistsTransactionId() = runTest {
+        val row = "2026-01-02 03:04:05,商户消费,星巴克,拿铁,支出,32.50,零钱,支付成功,WX-UTF8-1,商户单号,备注"
+
+        val result = wechatImporter.import(
+            wechatCsv(listOf(row), charset = Charsets.UTF_8, bom = true)
         )
 
-        var importedCount = 0
-        for (bill in bills) {
-            val check = deduplicator.check(bill)
-            if (check is DuplicateCheckResult.Unique) {
-                billDao.insert(toEntity(bill))
-                importedCount++
+        assertEquals(ImportResult.Success(1, 0, 0, 0), result)
+        val stored = billDao.findByTransactionId("WECHAT", "WX-UTF8-1")
+        assertNotNull(stored)
+        assertEquals(3250L, stored!!.amount)
+        assertEquals(BillType.EXPENSE.name, stored.type)
+        assertEquals(Category.FOOD.name, stored.category)
+        assertEquals("星巴克", stored.merchant)
+        assertEquals(PaymentSource.WECHAT.name, stored.source)
+    }
+
+    @Test
+    fun wechatImporterHandlesGbk() = runTest {
+        val row = "2026-02-03 04:05:06,商户消费,肯德基,套餐,支出,38.50,零钱,支付成功,WX-GBK-1,商户单号,备注"
+
+        val result = wechatImporter.import(
+            wechatCsv(listOf(row), charset = Charset.forName("GBK"))
+        )
+
+        assertEquals(ImportResult.Success(1, 0, 0, 0), result)
+        val stored = billDao.findByTransactionId("WECHAT", "WX-GBK-1")
+        assertNotNull(stored)
+        assertEquals(3850L, stored!!.amount)
+        assertEquals(Category.FOOD.name, stored.category)
+    }
+
+    @Test
+    fun alipayImporterHandlesUtf8AndGbk() = runTest {
+        val utf8Row = "2026-03-04 05:06:07,交通出行,滴滴,快车,支出,25.50,支付宝,交易成功,ALI-UTF8-1,商家单号,备注"
+        val gbkRow = "2026-03-04 05:06:08,餐饮美食,肯德基,套餐,支出,45.00,支付宝,交易成功,ALI-GBK-1,商家单号,备注"
+
+        val utf8Result = alipayImporter.import(
+            alipayCsv(listOf(utf8Row), charset = Charsets.UTF_8, bom = true)
+        )
+        val gbkResult = alipayImporter.import(
+            alipayCsv(listOf(gbkRow), charset = Charset.forName("GBK"))
+        )
+
+        assertEquals(ImportResult.Success(1, 0, 0, 0), utf8Result)
+        assertEquals(ImportResult.Success(1, 0, 0, 0), gbkResult)
+        assertEquals(
+            Category.TRANSPORT.name,
+            billDao.findByTransactionId("ALIPAY", "ALI-UTF8-1")!!.category
+        )
+        assertEquals(
+            Category.FOOD.name,
+            billDao.findByTransactionId("ALIPAY", "ALI-GBK-1")!!.category
+        )
+        assertEquals(2, billDao.getAllBills().first().size)
+    }
+
+    @Test
+    fun repeatedImportCountsExactDuplicateAndKeepsOneBill() = runTest {
+        val row = "2026-04-05 06:07:08,商户消费,星巴克,咖啡,支出,16.00,零钱,支付成功,WX-REPEAT-1,商户单号,备注"
+        val csv = wechatCsv(listOf(row)).readBytes()
+
+        val first = wechatImporter.import(csv.inputStream())
+        val second = wechatImporter.import(csv.inputStream())
+
+        assertEquals(ImportResult.Success(1, 0, 0, 0), first)
+        assertEquals(ImportResult.Success(0, 1, 0, 0), second)
+        assertEquals(1, billDao.getAllBills().first().size)
+    }
+
+    @Test
+    fun failedAndSkippedRowsAreCountedSeparately() = runTest {
+        val rows = listOf(
+            "2026-05-06 07:08:09,商户消费,星巴克,咖啡,支出,12.00,零钱,支付成功,WX-OK,,",
+            "不是日期,商户消费,星巴克,咖啡,支出,13.00,零钱,支付成功,WX-BAD-DATE,,",
+            "2026-05-06 07:08:11,商户消费,星巴克,咖啡,支出,不是金额,零钱,支付成功,WX-BAD-AMOUNT,,",
+            "2026-05-06 07:08:12,商户消费,星巴克,咖啡,支出,14.00,零钱,待支付,WX-PENDING,,",
+            "2026-05-06 07:08:13,零钱提现,零钱,提现,支出,15.00,零钱,支付成功,WX-SPECIAL,,",
+            ",,,,,,,,"
+        )
+
+        val result = wechatImporter.import(wechatCsv(rows))
+
+        assertEquals(ImportResult.Success(1, 0, 2, 3), result)
+        assertEquals(1, billDao.getAllBills().first().size)
+    }
+
+    private fun wechatCsv(
+        rows: List<String>,
+        charset: Charset = Charsets.UTF_8,
+        bom: Boolean = false
+    ): InputStream {
+        val metadata = (1..16).joinToString("") { "合成微信元数据-$it\n" }
+        val csv = buildString {
+            append(metadata)
+            append("交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态,交易单号,商户单号,备注")
+            append('\n')
+            rows.forEach {
+                append(it)
+                append('\n')
             }
         }
-
-        assertEquals("应该导入 3 条", 3, importedCount)
-
-        val allBills = billDao.getAllBills().first()
-        assertEquals("数据库应该有 3 条", 3, allBills.size)
+        return withBom(csv.toByteArray(charset), bom)
     }
 
-    @Test
-    fun importWithExactDuplicates() = runTest {
-        val bill = createTestBill(
-            amount = 1000L,
-            merchant = "星巴克",
-            source = PaymentSource.WECHAT,
-            transactionId = "TXN001",
-            timestamp = 1000L
-        )
-
-        billDao.insert(toEntity(bill))
-
-        val duplicateBill = bill.copy(id = 0)
-        val check = deduplicator.check(duplicateBill)
-
-        assertTrue("应该检测到重复", check is DuplicateCheckResult.Duplicate)
+    private fun alipayCsv(
+        rows: List<String>,
+        charset: Charset = Charsets.UTF_8,
+        bom: Boolean = false
+    ): InputStream {
+        val csv = buildString {
+            append("合成支付宝说明\n")
+            append("合成账单信息\n")
+            append("交易时间,交易分类,交易对方,商品说明,收/支,金额,收/付款方式,交易状态,交易单号,商家订单号,备注")
+            append('\n')
+            rows.forEach {
+                append(it)
+                append('\n')
+            }
+        }
+        return withBom(csv.toByteArray(charset), bom)
     }
 
-    @Test
-    fun importWithFuzzyDuplicates() = runTest {
-        val timestamp = System.currentTimeMillis()
-
-        val bill1 = createTestBill(
-            amount = 1000L,
-            merchant = "星巴克",
-            source = PaymentSource.WECHAT,
-            timestamp = timestamp
-        )
-        billDao.insert(toEntity(bill1))
-
-        val bill2 = createTestBill(
-            amount = 1000L,
-            merchant = "星巴克",
-            source = PaymentSource.WECHAT,
-            timestamp = timestamp + 3 * 60 * 1000
-        )
-
-        val check = deduplicator.check(bill2)
-        assertTrue("应该检测到模糊重复",
-            check is DuplicateCheckResult.Duplicate &&
-            (check as DuplicateCheckResult.Duplicate).matchType == DuplicateCheckResult.MatchType.FUZZY)
-    }
-
-    @Test
-    fun importDifferentSourcesSameDayLooseDuplicate() = runTest {
-        val timestamp = System.currentTimeMillis()
-
-        val wechatBill = createTestBill(
-            amount = 1000L,
-            merchant = "星巴克",
-            source = PaymentSource.WECHAT,
-            timestamp = timestamp
-        )
-        billDao.insert(toEntity(wechatBill))
-
-        val alipayBill = createTestBill(
-            amount = 1000L,
-            merchant = "星巴克",
-            source = PaymentSource.ALIPAY,
-            transactionId = "ALI001",
-            timestamp = timestamp
-        )
-
-        // 宽松匹配：同日同商户同金额 → 跨来源去重（设计意图）
-        val check = deduplicator.check(alipayBill)
-        assertTrue("同日同商户同金额应检测为宽松重复",
-            check is DuplicateCheckResult.Duplicate &&
-            (check as DuplicateCheckResult.Duplicate).matchType == DuplicateCheckResult.MatchType.LOOSE)
-    }
-
-    private fun createTestBill(
-        amount: Long = 1000L,
-        merchant: String = "测试商户",
-        category: Category = Category.OTHER,
-        source: PaymentSource = PaymentSource.CASH,
-        transactionId: String? = null,
-        timestamp: Long = System.currentTimeMillis()
-    ): Bill {
-        return Bill(
-            amount = amount,
-            type = BillType.EXPENSE,
-            category = category,
-            merchant = merchant,
-            source = source,
-            transactionId = transactionId,
-            timestamp = timestamp
-        )
-    }
-
-    private fun toEntity(bill: Bill): BillEntity {
-        return BillEntity(
-            id = bill.id,
-            amount = bill.amount,
-            type = bill.type.name,
-            category = bill.category.name,
-            merchant = bill.merchant,
-            description = bill.description,
-            source = bill.source.name,
-            transactionId = bill.transactionId,
-            notificationText = bill.notificationText,
-            isAutoRecorded = bill.isAutoRecorded,
-            timestamp = bill.timestamp,
-            createdAt = bill.createdAt
-        )
-    }
+    private fun withBom(bytes: ByteArray, bom: Boolean): InputStream =
+        if (bom) {
+            ByteArrayInputStream(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + bytes)
+        } else {
+            bytes.inputStream()
+        }
 }

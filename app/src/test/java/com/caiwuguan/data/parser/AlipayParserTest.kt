@@ -35,6 +35,20 @@ class AlipayParserTest {
         val success = result as ParseResult.Success
         assertEquals(1800L, success.amount)
         assertEquals(BillType.EXPENSE, success.type)
+        assertEquals(Category.OTHER, success.category)
+        assertEquals(PaymentSource.ALIPAY, success.source)
+    }
+
+    @Test
+    fun `parse standalone consumption notification with merchant`() {
+        val result = parser.parse("你有一笔消费 ¥38.50 美团外卖", "com.eg.android.AlipayGphone")
+
+        assertTrue(result is ParseResult.Success)
+        val success = result as ParseResult.Success
+        assertEquals(3850L, success.amount)
+        assertEquals(BillType.EXPENSE, success.type)
+        assertEquals("美团外卖", success.merchant)
+        assertEquals(Category.OTHER, success.category)
         assertEquals(PaymentSource.ALIPAY, success.source)
     }
 
@@ -116,5 +130,20 @@ class AlipayParserTest {
 
         // Should fail because no amount found, not because of single "付"
         assertTrue(result is ParseResult.Failure)
+    }
+
+    @Test
+    fun `non payment text with amount returns failure`() {
+        val result = parser.parse("你收到一条消息 ¥25.00", "com.eg.android.AlipayGphone")
+
+        assertTrue(result is ParseResult.Failure)
+    }
+
+    @Test
+    fun `zero amount returns success for service filtering`() {
+        val result = parser.parse("消费 ¥0.00", "com.eg.android.AlipayGphone")
+
+        assertTrue(result is ParseResult.Success)
+        assertEquals(0L, (result as ParseResult.Success).amount)
     }
 }

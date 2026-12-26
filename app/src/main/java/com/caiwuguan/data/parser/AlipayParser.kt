@@ -38,8 +38,16 @@ class AlipayParser @Inject constructor() : NotificationParser {
                 source = PaymentSource.ALIPAY
             )
 
+            text.contains("消费") -> {
+                val merchant = AmountExtractor.extractMerchant(text).orEmpty()
+                ParseResult.Success(
+                    amount, BillType.EXPENSE, merchant = merchant,
+                    source = PaymentSource.ALIPAY
+                )
+            }
+
             text.contains("付款") || text.contains("支付") -> {
-                val merchant = AmountExtractor.extractAfterGive(text) ?: ""
+                val merchant = AmountExtractor.extractMerchant(text).orEmpty()
                 ParseResult.Success(
                     amount, BillType.EXPENSE, merchant = merchant,
                     source = PaymentSource.ALIPAY

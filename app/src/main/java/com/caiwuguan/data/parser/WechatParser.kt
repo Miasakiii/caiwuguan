@@ -23,8 +23,10 @@ class WechatParser @Inject constructor() : NotificationParser {
                 amount, BillType.INCOME, source = PaymentSource.WECHAT
             )
 
-            text.contains("收款到账") || text.contains("到账") -> ParseResult.Success(
-                amount, BillType.INCOME, source = PaymentSource.WECHAT
+            text.contains("收款") || text.contains("到账") -> ParseResult.Success(
+                amount, BillType.INCOME,
+                merchant = AmountExtractor.extractMerchant(text).orEmpty(),
+                source = PaymentSource.WECHAT
             )
 
             text.contains("红包") -> ParseResult.Success(

@@ -156,6 +156,57 @@ class AddBillUseCaseTest {
     }
 
     @Test
+    fun `executeFromParse preserves parsed category when merchant is blank`() = runTest {
+        // Arrange
+        val parseResult = ParseResult.Success(
+            amount = 800000L,
+            type = BillType.INCOME,
+            category = Category.SALARY,
+            merchant = "",
+            source = PaymentSource.BANK_ICBC
+        )
+        coEvery { deduplicator.check(any()) } returns DuplicateCheckResult.Unique("无重复")
+        coEvery { billRepository.insertBill(any()) } returns 1L
+
+        // Act
+        val result = useCase.executeFromParse(parseResult, "工资入账8000.00", "com.icbc")
+
+        // Assert
+        assertTrue(result is AddBillResult.Success)
+        coVerify {
+            billRepository.insertBill(match {
+                it.category == Category.SALARY && it.type == BillType.INCOME
+            })
+        }
+    }
+
+    @Test
+    fun `executeFromParse prefers parsed non-OTHER category before rule engine`() = runTest {
+        // Arrange
+        val parseResult = ParseResult.Success(
+            amount = 20000L,
+            type = BillType.INCOME,
+            category = Category.RED_PACKET,
+            merchant = "张三",
+            source = PaymentSource.WECHAT
+        )
+        coEvery { deduplicator.check(any()) } returns DuplicateCheckResult.Unique("无重复")
+        coEvery { merchantCategoryRepository.getFavoriteCategory("张三") } returns null
+        coEvery { merchantCategoryRepository.insert(any()) } returns 1L
+        coEvery { billRepository.insertBill(any()) } returns 2L
+
+        // Act
+        val result = useCase.executeFromParse(parseResult, "收到张三的红包200.00", "com.tencent.mm")
+
+        // Assert
+        assertTrue(result is AddBillResult.Success)
+        verify(exactly = 0) { aiHelper.suggestCategory(any()) }
+        coVerify {
+            billRepository.insertBill(match { it.category == Category.RED_PACKET })
+        }
+    }
+
+    @Test
     fun `executeFromParse marks bill as auto recorded`() = runTest {
         // Arrange
         val parseResult = ParseResult.Success(

@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,7 +108,8 @@ class BillCrudTest {
         val id1 = billDao.insert(bill)
         val id2 = billDao.insert(bill)
 
-        assertEquals(id1, id2)
+        assertTrue("首次插入应返回有效 ID", id1 > 0L)
+        assertEquals("IGNORE 冲突应返回 -1L", -1L, id2)
     }
 
     private fun createTestBill(
